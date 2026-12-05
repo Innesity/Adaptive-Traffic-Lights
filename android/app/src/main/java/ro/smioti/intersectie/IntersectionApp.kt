@@ -241,10 +241,12 @@ private fun IntersectionCard(s: TrafficState) {
             SignalHead("S", s.lights["S"], Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp), horizontal = true)
             SignalHead("W", s.lights["W"], Modifier.align(Alignment.CenterStart).padding(start = 6.dp), horizontal = false)
             SignalHead("E", s.lights["E"], Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), horizontal = false)
-            // Semaforul de pietoni din Vest, sub semaforul de mașini Vest.
-            s.pedestrians["W"]?.let { ped ->
-                PedestrianHead("Pietoni V", ped, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 52.dp))
-            }
+            // Semafoarele de pietoni: Vest + Est (verde cu Nord–Sud), Nord + Sud (verde cu Est–Vest).
+            // Așezate în colțuri, ca în interfața web, ca să nu acopere semafoarele de mașini.
+            s.pedestrians["N"]?.let { PedestrianHead("Pietoni N", it, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp)) }
+            s.pedestrians["W"]?.let { PedestrianHead("Pietoni V", it, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 52.dp)) }
+            s.pedestrians["E"]?.let { PedestrianHead("Pietoni E", it, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 52.dp)) }
+            s.pedestrians["S"]?.let { PedestrianHead("Pietoni S", it, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp)) }
 
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 val (big, label) = when {
