@@ -11,7 +11,7 @@
 // Protecții locale: o comandă care ar da verde/galben pe ambele axe este refuzată (roșu total),
 // iar fără comenzi valide timp de 1,5 s (cablu scos, Node-RED oprit) semafoarele trec pe roșu total.
 // D0/D1 rămân libere: sunt folosite de legătura USB.
-// D12, D13: semafoarele de pietoni Vest și Est (legate în paralel). A0, A1 rămân libere pentru alte semafoare de pietoni.
+// D12, D13: semafoarele de pietoni Vest și Est; A0, A1: semafoarele de pietoni Nord și Sud (fiecare pereche în paralel).
 
 // Senzori: câte unul pe fiecare direcție.
 const uint8_t SENSORS_PER_DIRECTION = 1;
@@ -40,6 +40,7 @@ struct PedestrianSignal {
 };
 const PedestrianSignal PEDESTRIANS[] = {
   {12, 13, 'E'},  // Vest + Est (aceiași pini): traversează drumul Est–Vest → verde în timpul verdelui Nord–Sud
+  {A0, A1, 'N'},  // Nord + Sud (aceiași pini): traversează drumul Nord–Sud → verde în timpul verdelui Est–Vest
 };
 const uint8_t PEDESTRIAN_COUNT = sizeof(PEDESTRIANS) / sizeof(PEDESTRIANS[0]);
 

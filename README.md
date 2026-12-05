@@ -87,9 +87,13 @@ Necesar: Arduino Uno și cablu USB, 4 senzori IR FC-51 (câte 1 pe fiecare direc
 | LED Nord + Sud roșu/galben/verde (breadboardul 1) | D6, D7, D8 |
 | LED Est + Vest roșu/galben/verde (breadboardul 2) | D9, D10, D11 |
 | Pietoni Vest + Est roșu/verde (traversează drumul Est–Vest) | D12, D13 |
-| Rezervați pentru alte semafoare de pietoni | A0, A1 |
+| Pietoni Nord + Sud roșu/verde (traversează drumul Nord–Sud) | A0, A1 |
 
-Semafoarele de pietoni au doar roșu și verde. Pietonii din Vest și din Est (aceiași pini, aceleași culori) traversează drumul Est–Vest, deci au verde doar în faza verde Nord–Sud, când mașinile Est–Vest au roșu. La galben, roșu total, defect sau fără comenzi au roșu, iar în avarie sunt stinși. Arduino calculează singur culoarea pietonilor din comanda pentru mașini, iar un semafor nou de pietoni se adaugă cu o linie în tabelul `PEDESTRIANS` din program.
+Semafoarele de pietoni au doar roșu și verde, iar fiecare pereche are aceleași culori (pini comuni). Pietonii merg pe lângă mașinile care au verde și nu traversează niciodată un drum cu verde la mașini:
+- pietonii **Vest + Est** traversează drumul Est–Vest: verde doar în faza verde Nord–Sud;
+- pietonii **Nord + Sud** traversează drumul Nord–Sud: verde doar în faza verde Est–Vest.
+
+La galben, roșu total, defect sau fără comenzi toți pietonii au roșu, iar în avarie sunt stinși. Arduino calculează singur culoarea pietonilor din comanda pentru mașini (tabelul `PEDESTRIANS` din program).
 
 Fiecare pin de LED aprinde două LED-uri în paralel (semafoarele celor două direcții de pe aceeași axă), fiecare cu rezistorul lui de 220 Ω. Fiecare breadboard primește 5V și GND de la Arduino.
 

@@ -11,7 +11,7 @@ class Controller {
   }
   // Semafoare de pietoni (aceeași regulă ca pe Arduino): numele → axa de mașini pe care o traversează.
   // Verde doar în faza verde a celeilalte axe; stinse în avarie; roșu în rest și la orice defect.
-  static pedestrianCrossings={W:'EW',E:'EW'}; // Vest și Est: aceiași pini pe Arduino (12, 13)
+  static pedestrianCrossings={W:'EW',E:'EW',N:'NS',S:'NS'}; // pe Arduino: Vest+Est pe pinii 12/13, Nord+Sud pe A0/A1
   pedestrians(){return Object.fromEntries(Object.entries(Controller.pedestrianCrossings).map(([name,crosses])=>{const walkPhase=(crosses==='EW'?'NS':'EW')+'_GREEN';return [name,this.fault?'red':this.phase==='FLASH'?'off':this.phase===walkPhase?'green':'red'];}));}
   duration(axis) { const q=axis==='NS'?Math.max(this.queues.N,this.queues.S):Math.max(this.queues.E,this.queues.W); return Math.min(this.config.maxGreen,Math.max(this.config.minGreen,Math.ceil(q*this.config.secondsPerCar))); }
   lights() { const flashOn=this.elapsed%2===0; return Object.fromEntries(['N','S','E','W'].map(d=>[d,this.fault?'red':this.phase==='FLASH'?(flashOn?'yellow':'off'):this.phase.startsWith('NS_')&&'NS'.includes(d)||this.phase.startsWith('EW_')&&'EW'.includes(d)?(this.phase.endsWith('GREEN')?'green':'yellow'):'red'])); }

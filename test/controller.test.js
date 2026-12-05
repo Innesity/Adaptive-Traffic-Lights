@@ -102,3 +102,16 @@ test('Pietoni Vest și Est: verde doar cât Est–Vest are roșu și Nord–Sud 
   assert(seen.has('green')&&seen.has('red'));
   c.command({action:'mode',mode:'hardware'});c.tick();assert.equal(c.snapshot().pedestrians.W,'red'); // defect senzori → roșu
 });
+test('Pietoni Nord și Sud: verde doar cât Nord–Sud are roșu și Est–Vest are verde; niciodată odată cu Vest/Est',()=>{
+  const c=new Controller();const seen=new Set();
+  for(let i=0;i<3000;i++){
+    if(i%400===0)c.command({action:'manual',target:['auto','flash','NS','EW','allRed','auto'][Math.floor(Math.random()*6)]});
+    const s=c.tick(),p=s.pedestrians;seen.add(p.N);
+    assert.equal(p.S,p.N); // aceiași pini (A0, A1)
+    if(p.N==='green'){assert.equal(s.lights.N,'red');assert.equal(s.lights.S,'red');assert.equal(s.lights.E,'green');}
+    if(s.phase==='FLASH')assert.equal(p.N,'off');
+    else if(s.phase!=='EW_GREEN')assert.equal(p.N,'red');
+    assert(!(p.N==='green'&&p.W==='green'),'pietoni pe ambele axe');
+  }
+  assert(seen.has('green')&&seen.has('red'));
+});
