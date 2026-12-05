@@ -1,0 +1,672 @@
+[
+  {
+    "id": "telefon",
+    "type": "tab",
+    "label": "Telefon · client OPC UA",
+    "info": "Citește cele 23 de variabile ale serverului OPC UA (intersecția) o dată pe secundă și le afișează în Dashboard 2.0 la /dashboard. Adresa serverului vine din variabila de mediu OPCUA_URL."
+  },
+  {
+    "id": "opcua_endpoint_1",
+    "type": "OpcUa-Endpoint",
+    "name": "Server intersecție",
+    "endpoint": "${OPCUA_URL}",
+    "secpol": "None",
+    "secmode": "None",
+    "none": true,
+    "login": false,
+    "usercert": false,
+    "usercertificate": "",
+    "userprivatekey": ""
+  },
+  {
+    "id": "clock",
+    "type": "inject",
+    "z": "telefon",
+    "name": "Ceas · 1 secundă",
+    "x": 130,
+    "y": 100,
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "2",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "wires": [
+      [
+        "request",
+        "show"
+      ]
+    ]
+  },
+  {
+    "id": "request",
+    "type": "function",
+    "z": "telefon",
+    "name": "Cerere citire multiplă",
+    "x": 360,
+    "y": 100,
+    "func": "msg.topic='readmultiple';msg.payload=[\"ns=1;s=QueueN\",\"ns=1;s=QueueS\",\"ns=1;s=QueueE\",\"ns=1;s=QueueW\",\"ns=1;s=LengthN\",\"ns=1;s=LengthS\",\"ns=1;s=LengthE\",\"ns=1;s=LengthW\",\"ns=1;s=LightN\",\"ns=1;s=LightS\",\"ns=1;s=LightE\",\"ns=1;s=LightW\",\"ns=1;s=Phase\",\"ns=1;s=Remaining\",\"ns=1;s=GreenNS\",\"ns=1;s=GreenEW\",\"ns=1;s=Mode\",\"ns=1;s=Manual\",\"ns=1;s=Fault\",\"ns=1;s=MinGreen\",\"ns=1;s=MaxGreen\",\"ns=1;s=Yellow\",\"ns=1;s=AllRed\"];return msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "client"
+      ]
+    ]
+  },
+  {
+    "id": "client",
+    "type": "OpcUa-Client",
+    "z": "telefon",
+    "name": "Client OPC UA",
+    "x": 600,
+    "y": 100,
+    "endpoint": "opcua_endpoint_1",
+    "action": "readmultiple",
+    "deadbandtype": "a",
+    "deadbandvalue": 1,
+    "time": 10,
+    "timeUnit": "s",
+    "certificate": "n",
+    "localfile": "",
+    "localkeyfile": "",
+    "securitymode": "None",
+    "securitypolicy": "None",
+    "useTransport": false,
+    "maxChunkCount": 1,
+    "maxMessageSize": 8192,
+    "receiveBufferSize": 8192,
+    "sendBufferSize": 8192,
+    "setstatusandtime": false,
+    "keepsessionalive": true,
+    "applicationName": "",
+    "applicationUri": "",
+    "wires": [
+      [
+        "store"
+      ],
+      [],
+      []
+    ]
+  },
+  {
+    "id": "store",
+    "type": "function",
+    "z": "telefon",
+    "name": "Memorare valori",
+    "x": 830,
+    "y": 100,
+    "func": "// msg.topic = \"ns=1;s=QueueN\" → numele variabilei\nconst name=String(msg.topic).split(';s=')[1];\nif(!name)return null;\nconst values=flow.get('opc')||{};\nvalues[name]=msg.payload;\nflow.set('opc',values);\nflow.set('lastRead',Date.now());\nreturn null;",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": []
+  },
+  {
+    "id": "show",
+    "type": "function",
+    "z": "telefon",
+    "name": "Distribuire către interfață",
+    "x": 380,
+    "y": 260,
+    "func": "const v=flow.get('opc')||{};\nconst age=Date.now()-(flow.get('lastRead')||0);\nconst dirs=['N','S','E','W'],names={N:'Nord',S:'Sud',E:'Est',W:'Vest'};\nconst phases={NS_GREEN:'Verde Nord–Sud',NS_YELLOW:'Galben Nord–Sud',EW_GREEN:'Verde Est–Vest',EW_YELLOW:'Galben Est–Vest',ALL_RED_NS:'Roșu total',ALL_RED_EW:'Roșu total',FLASH:'Avarie · galben intermitent'};\nconst manualNames={allRed:'roșu total',flash:'avarie',NS:'verde N–S forțat',EW:'verde E–V forțat'};\nif(age>3000){\n  // Fără citiri recente: arătăm deconectarea, nu valori vechi.\n  node.status({fill:'red',shape:'ring',text:'fără date OPC UA'});\n  return [{payload:{status:'DECONECTAT · verifică serverul '+env.get('OPCUA_URL'),alarm:true,phase:'',remaining:'—',lights:{}}}];\n}\nconst fault=v.Fault||'';\nif(typeof v.QueueN!=='number'||typeof v.LengthN!=='number'){\n  // Conectat, dar serverul încă nu a inițializat variabilele (primele secunde după pornire).\n  node.status({fill:'yellow',shape:'ring',text:'aștept inițializarea variabilelor'});\n  return [{payload:{status:'Conectat · se inițializează variabilele OPC UA…',alarm:false,phase:'',remaining:'—',lights:{}}}];\n}\nconst manual=manualNames[v.Manual]||'';\nconst status=fault?'PROTECȚIE · '+fault:manual?'CONTROL MANUAL · '+manual:(v.Mode==='hardware'?'Senzori Arduino':'Simulare')+' · OPC UA conectat';\nnode.status({fill:fault?'red':manual?'yellow':'green',shape:'dot',text:status});\nconst lights={N:v.LightN,S:v.LightS,E:v.LightE,W:v.LightW};\nreturn [\n  // Remaining=0 înseamnă fază menținută manual. Avaria clipește în browser: citirea la 1 s ar putea rata alternanța galben/stins.\n  {payload:{status,alarm:!!fault,manual:!fault&&!!manual,flash:!fault&&v.Phase==='FLASH',phase:fault?'Roșu total':phases[v.Phase]||v.Phase,remaining:fault?'!':v.Remaining===0?'M':v.Remaining,lights}},\n  ...dirs.map(d=>({payload:v['Queue'+d]})),\n  dirs.map(d=>({topic:names[d],payload:v['Length'+d]})),\n  {payload:v.GreenNS+' s'},\n  {payload:v.GreenEW+' s'},\n  {payload:v.MinGreen+'–'+v.MaxGreen+' s'},\n  {payload:'galben '+v.Yellow+' s · roșu total '+v.AllRed+' s'}\n];",
+    "outputs": 10,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "lights"
+      ],
+      [
+        "gN"
+      ],
+      [
+        "gS"
+      ],
+      [
+        "gE"
+      ],
+      [
+        "gW"
+      ],
+      [
+        "chart"
+      ],
+      [
+        "tNS"
+      ],
+      [
+        "tEW"
+      ],
+      [
+        "tLim"
+      ],
+      [
+        "tTr"
+      ]
+    ]
+  },
+  {
+    "id": "ui_base_1",
+    "type": "ui-base",
+    "name": "Intersecție IoT",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "none",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true,
+    "allowInstall": false
+  },
+  {
+    "id": "ui_theme_1",
+    "type": "ui-theme",
+    "name": "Temă intersecție",
+    "colors": {
+      "surface": "#111f2e",
+      "primary": "#27745e",
+      "bgPage": "#0b1420",
+      "groupBg": "#ffffff",
+      "groupOutline": "#d9d9e0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "12px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ui_page_1",
+    "type": "ui-page",
+    "name": "Intersecție",
+    "ui": "ui_base_1",
+    "path": "/intersectie",
+    "icon": "traffic-light",
+    "layout": "grid",
+    "theme": "ui_theme_1",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": 0,
+        "cols": 3
+      },
+      {
+        "name": "Tablet",
+        "px": 576,
+        "cols": 6
+      },
+      {
+        "name": "Small Desktop",
+        "px": 768,
+        "cols": 9
+      },
+      {
+        "name": "Desktop",
+        "px": 1024,
+        "cols": 12
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "ui_group_live",
+    "type": "ui-group",
+    "name": "Semafor în timp real",
+    "page": "ui_page_1",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ui_group_queues",
+    "type": "ui-group",
+    "name": "Coloane de vehicule",
+    "page": "ui_page_1",
+    "width": "6",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ui_group_chart",
+    "type": "ui-group",
+    "name": "Lungimea coloanelor (m)",
+    "page": "ui_page_1",
+    "width": "6",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ui_group_params",
+    "type": "ui-group",
+    "name": "Parametri controler",
+    "page": "ui_page_1",
+    "width": "6",
+    "height": "1",
+    "order": 4,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "lights",
+    "type": "ui-template",
+    "z": "telefon",
+    "name": "Semafoare",
+    "x": 700,
+    "y": 180,
+    "group": "ui_group_live",
+    "page": "",
+    "ui": "",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "head": "",
+    "format": "<template>\n  <div class=\"ix\">\n    <div class=\"status\" :class=\"{alarm: msg.payload?.alarm, manual: msg.payload?.manual}\">{{ msg.payload?.status || 'Se așteaptă date OPC UA…' }}</div>\n    <div class=\"signals\">\n      <div v-for=\"d in dirs\" :key=\"d.k\" class=\"signal\">\n        <b>{{ d.n }}</b>\n        <span v-for=\"c in colors\" :key=\"c\" class=\"lamp\" :class=\"[c, {on: msg.payload?.lights?.[d.k] === c || (msg.payload?.flash && c === 'yellow'), blink: msg.payload?.flash && c === 'yellow'}]\"></span>\n      </div>\n    </div>\n    <div class=\"count\">{{ msg.payload?.remaining ?? '—' }}<small v-if=\"typeof msg.payload?.remaining === 'number'\"> s</small></div>\n    <div class=\"phase\">{{ msg.payload?.phase }}</div>\n  </div>\n</template>\n<script>\nexport default {\n  data () {\n    return { dirs: [{k:'N',n:'Nord'},{k:'S',n:'Sud'},{k:'E',n:'Est'},{k:'W',n:'Vest'}], colors: ['red','yellow','green'] }\n  }\n}\n</script>\n<style scoped>\n.ix{text-align:center}\n.status{padding:6px 12px;border-radius:16px;background:#16382f;color:#80edcc;font-size:13px;display:inline-block}\n.status.alarm{background:#4a1d26;color:#ff7586}\n.status.manual{background:#3d3214;color:#ffcf59}\n.lamp.blink{animation:blink 1s steps(1) infinite}\n@keyframes blink{50%{background:#34404b;box-shadow:none}}\n.signals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}\n.signal{background:#0b1420;color:#dfeaf5;border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px}\n.lamp{width:16px;height:16px;border-radius:50%;background:#34404b}\n.lamp.red.on{background:#ff6376;box-shadow:0 0 10px #ff6376}\n.lamp.yellow.on{background:#ffcf59;box-shadow:0 0 10px #ffcf59}\n.lamp.green.on{background:#5be0be;box-shadow:0 0 10px #5be0be}\n.count{font-size:44px;font-weight:700}\n.count small{font-size:16px;font-weight:400}\n.phase{opacity:.75}\n</style>",
+    "storeOutMessages": true,
+    "passthru": false,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "gN",
+    "type": "ui-gauge",
+    "z": "telefon",
+    "name": "Nord",
+    "x": 700,
+    "y": 220,
+    "group": "ui_group_queues",
+    "order": 1,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Nord",
+    "alwaysShowTitle": false,
+    "floatingTitlePosition": "top-left",
+    "units": "vehicule",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": 0,
+        "color": "#5cd65c"
+      },
+      {
+        "from": 15,
+        "color": "#ffc800"
+      },
+      {
+        "from": 25,
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": 40,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "wires": []
+  },
+  {
+    "id": "gS",
+    "type": "ui-gauge",
+    "z": "telefon",
+    "name": "Sud",
+    "x": 700,
+    "y": 260,
+    "group": "ui_group_queues",
+    "order": 2,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Sud",
+    "alwaysShowTitle": false,
+    "floatingTitlePosition": "top-left",
+    "units": "vehicule",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": 0,
+        "color": "#5cd65c"
+      },
+      {
+        "from": 15,
+        "color": "#ffc800"
+      },
+      {
+        "from": 25,
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": 40,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "wires": []
+  },
+  {
+    "id": "gE",
+    "type": "ui-gauge",
+    "z": "telefon",
+    "name": "Est",
+    "x": 700,
+    "y": 300,
+    "group": "ui_group_queues",
+    "order": 3,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Est",
+    "alwaysShowTitle": false,
+    "floatingTitlePosition": "top-left",
+    "units": "vehicule",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": 0,
+        "color": "#5cd65c"
+      },
+      {
+        "from": 15,
+        "color": "#ffc800"
+      },
+      {
+        "from": 25,
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": 40,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "wires": []
+  },
+  {
+    "id": "gW",
+    "type": "ui-gauge",
+    "z": "telefon",
+    "name": "Vest",
+    "x": 700,
+    "y": 340,
+    "group": "ui_group_queues",
+    "order": 4,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Vest",
+    "alwaysShowTitle": false,
+    "floatingTitlePosition": "top-left",
+    "units": "vehicule",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": 0,
+        "color": "#5cd65c"
+      },
+      {
+        "from": 15,
+        "color": "#ffc800"
+      },
+      {
+        "from": 25,
+        "color": "#ea5353"
+      }
+    ],
+    "min": 0,
+    "max": 40,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "wires": []
+  },
+  {
+    "id": "chart",
+    "type": "ui-chart",
+    "z": "telefon",
+    "name": "Evoluție lungimi",
+    "x": 700,
+    "y": 380,
+    "group": "ui_group_chart",
+    "label": "Ultimele 5 minute",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "metri",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "0",
+    "ymax": "",
+    "bins": 10,
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 2,
+    "showLegend": true,
+    "removeOlder": 5,
+    "removeOlderUnit": "60",
+    "removeOlderPoints": "",
+    "colors": [
+      "#5be0be",
+      "#0095FF",
+      "#FF7F0E",
+      "#A347E1",
+      "#2CA02C",
+      "#D62728",
+      "#FF9896",
+      "#9467BD",
+      "#C5B0D5"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": 6,
+    "height": 6,
+    "className": "",
+    "interpolation": "linear",
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "tNS",
+    "type": "ui-text",
+    "z": "telefon",
+    "name": "Verde N–S estimat",
+    "x": 700,
+    "y": 420,
+    "group": "ui_group_params",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "label": "Verde N–S estimat",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "wires": []
+  },
+  {
+    "id": "tEW",
+    "type": "ui-text",
+    "z": "telefon",
+    "name": "Verde E–V estimat",
+    "x": 700,
+    "y": 460,
+    "group": "ui_group_params",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "label": "Verde E–V estimat",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "wires": []
+  },
+  {
+    "id": "tLim",
+    "type": "ui-text",
+    "z": "telefon",
+    "name": "Limite verde",
+    "x": 700,
+    "y": 500,
+    "group": "ui_group_params",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "label": "Limite verde",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "wires": []
+  },
+  {
+    "id": "tTr",
+    "type": "ui-text",
+    "z": "telefon",
+    "name": "Tranziții",
+    "x": 700,
+    "y": 540,
+    "group": "ui_group_params",
+    "order": 4,
+    "width": 0,
+    "height": 0,
+    "label": "Tranziții",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": false,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "wires": []
+  },
+  {
+    "id": "note",
+    "type": "comment",
+    "z": "telefon",
+    "name": "Model: telefonul nu comandă semaforul, doar citește prin OPC UA",
+    "x": 380,
+    "y": 40,
+    "info": "Rulează pe Android (Termux) sau iOS (iSH) cu Node-RED instalat local. Setează OPCUA_URL=opc.tcp://<IP server>:4840/UA/Traffic înainte de pornire. Interfața: http://localhost:1881/dashboard",
+    "wires": []
+  }
+]

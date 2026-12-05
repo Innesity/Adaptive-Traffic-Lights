@@ -1,0 +1,8 @@
+<resources>
+    <color name="fundal">#0B1420</color>
+    <style name="Theme.Intersectie" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundal</item>
+        <item name="android:statusBarColor">@color/fundal</item>
+        <item name="android:navigationBarColor">@color/fundal</item>
+    </style>
+</resources>

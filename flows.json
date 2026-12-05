@@ -1,0 +1,402 @@
+[
+  {
+    "id": "traffic",
+    "type": "tab",
+    "label": "Proiect 4 · Intersecție adaptivă",
+    "info": "Controler în controller.js. Interfață la /, editor la /red. OPC UA port 4840."
+  },
+  {
+    "id": "clock",
+    "type": "inject",
+    "z": "traffic",
+    "name": "Ceas · 1 secundă",
+    "x": 140,
+    "y": 100,
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "1",
+    "once": true,
+    "onceDelay": 8,
+    "payload": "",
+    "payloadType": "date",
+    "wires": [
+      [
+        "tick"
+      ]
+    ]
+  },
+  {
+    "id": "tick",
+    "type": "function",
+    "z": "traffic",
+    "name": "Control adaptiv + interblocare",
+    "x": 410,
+    "y": 100,
+    "func": "msg.payload=global.get('traffic').tick();return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "publish"
+      ]
+    ]
+  },
+  {
+    "id": "init",
+    "type": "inject",
+    "z": "traffic",
+    "name": "Inițializare variabile OPC UA",
+    "x": 180,
+    "y": 200,
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": 5,
+    "payload": "",
+    "payloadType": "date",
+    "wires": [
+      [
+        "variables"
+      ]
+    ]
+  },
+  {
+    "id": "variables",
+    "type": "function",
+    "z": "traffic",
+    "name": "Creare spațiu de adrese",
+    "x": 450,
+    "y": 200,
+    "func": "const vars={\"QueueN\":\"Int32\",\"QueueS\":\"Int32\",\"QueueE\":\"Int32\",\"QueueW\":\"Int32\",\"LengthN\":\"Double\",\"LengthS\":\"Double\",\"LengthE\":\"Double\",\"LengthW\":\"Double\",\"LightN\":\"String\",\"LightS\":\"String\",\"LightE\":\"String\",\"LightW\":\"String\",\"Phase\":\"String\",\"Remaining\":\"Int32\",\"GreenNS\":\"Int32\",\"GreenEW\":\"Int32\",\"Mode\":\"String\",\"Manual\":\"String\",\"Fault\":\"String\",\"MinGreen\":\"Int32\",\"MaxGreen\":\"Int32\",\"Yellow\":\"Int32\",\"AllRed\":\"Int32\"};return [Object.entries(vars).map(([k,v])=>({topic:'ns=1;s='+k+';datatype='+v,payload:{opcuaCommand:'addVariable'}}))];",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "opc"
+      ]
+    ]
+  },
+  {
+    "id": "publish",
+    "type": "function",
+    "z": "traffic",
+    "name": "Publicare telemetrie OPC UA",
+    "x": 700,
+    "y": 100,
+    "func": "const s=msg.payload;const vars={\"QueueN\":\"Int32\",\"QueueS\":\"Int32\",\"QueueE\":\"Int32\",\"QueueW\":\"Int32\",\"LengthN\":\"Double\",\"LengthS\":\"Double\",\"LengthE\":\"Double\",\"LengthW\":\"Double\",\"LightN\":\"String\",\"LightS\":\"String\",\"LightE\":\"String\",\"LightW\":\"String\",\"Phase\":\"String\",\"Remaining\":\"Int32\",\"GreenNS\":\"Int32\",\"GreenEW\":\"Int32\",\"Mode\":\"String\",\"Manual\":\"String\",\"Fault\":\"String\",\"MinGreen\":\"Int32\",\"MaxGreen\":\"Int32\",\"Yellow\":\"Int32\",\"AllRed\":\"Int32\"};const values={Phase:s.phase,Remaining:s.remaining,GreenNS:s.greenNS,GreenEW:s.greenEW,Mode:s.mode,Manual:s.manual,Fault:s.fault||'',MinGreen:s.config.minGreen,MaxGreen:s.config.maxGreen,Yellow:s.config.yellow,AllRed:s.config.allRed};for(const d of ['N','S','E','W']){values['Queue'+d]=s.queues[d];values['Length'+d]=s.lengths[d];values['Light'+d]=s.lights[d];}return [Object.entries(vars).map(([k,t])=>({payload:{messageType:'Variable',namespace:1,variableName:k,datatype:t,variableValue:values[k]}}))];",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "opc"
+      ]
+    ]
+  },
+  {
+    "id": "opc",
+    "type": "OpcUa-Server",
+    "z": "traffic",
+    "name": "OPC UA · Intersecție",
+    "x": 960,
+    "y": 200,
+    "port": "${OPCUA_PORT}",
+    "endpoint": "UA/Traffic",
+    "usersFile": "",
+    "nodesetDir": "",
+    "autoAcceptUnknownCertificate": false,
+    "registerToDiscovery": false,
+    "constructDefaultAddressSpace": false,
+    "allowAnonymous": true,
+    "endpointNone": true,
+    "endpointSign": false,
+    "endpointSignEncrypt": false,
+    "endpointBasic128Rsa15": false,
+    "endpointBasic256": false,
+    "endpointBasic256Sha256": true,
+    "maxConnectionsPerEndpoint": 10,
+    "maxMessageSize": 65536,
+    "maxBufferSize": 65536,
+    "maxSessions": 10,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "arduino_port",
+    "type": "serial-port",
+    "name": "Arduino Uno",
+    "serialport": "${ARDUINO_PORT}",
+    "serialbaud": "115200",
+    "databits": 8,
+    "parity": "none",
+    "stopbits": 1,
+    "waitfor": "",
+    "dtr": "none",
+    "rts": "none",
+    "cts": "none",
+    "dsr": "none",
+    "newline": "\\n",
+    "bin": "false",
+    "out": "char",
+    "addchar": "\\n",
+    "responsetimeout": 10000
+  },
+  {
+    "id": "arduinoIn",
+    "type": "serial in",
+    "z": "traffic",
+    "name": "Arduino · senzori (Q,n,s,e,w)",
+    "x": 170,
+    "y": 290,
+    "serial": "arduino_port",
+    "wires": [
+      [
+        "arduinoFn"
+      ]
+    ]
+  },
+  {
+    "id": "arduinoFn",
+    "type": "function",
+    "z": "traffic",
+    "name": "Senzori → controler → LED-uri",
+    "x": 450,
+    "y": 290,
+    "func": "msg.payload=global.get('arduino').handleLine(global.get('traffic'),msg.payload,Number(env.get('VEHICLES_PER_ZONE'))||1);return msg.payload?msg:null;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "arduinoOut"
+      ]
+    ]
+  },
+  {
+    "id": "arduinoOut",
+    "type": "serial out",
+    "z": "traffic",
+    "name": "Arduino · LED-uri (L,ns,ew)",
+    "x": 730,
+    "y": 290,
+    "serial": "arduino_port",
+    "wires": []
+  },
+  {
+    "id": "home",
+    "type": "http in",
+    "z": "traffic",
+    "name": "GET /",
+    "x": 150,
+    "y": 380,
+    "url": "/",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "wires": [
+      [
+        "homefn"
+      ]
+    ]
+  },
+  {
+    "id": "homefn",
+    "type": "function",
+    "z": "traffic",
+    "name": "Interfață mobilă",
+    "x": 450,
+    "y": 380,
+    "func": "msg.headers={'Content-Type':'text/html; charset=utf-8'};msg.payload=global.get('dashboard');return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "homeout"
+      ]
+    ]
+  },
+  {
+    "id": "homeout",
+    "type": "http response",
+    "z": "traffic",
+    "name": "Răspuns",
+    "x": 750,
+    "y": 380,
+    "statusCode": "",
+    "headers": {},
+    "wires": []
+  },
+  {
+    "id": "state",
+    "type": "http in",
+    "z": "traffic",
+    "name": "GET /api/state",
+    "x": 150,
+    "y": 470,
+    "url": "/api/state",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "wires": [
+      [
+        "statefn"
+      ]
+    ]
+  },
+  {
+    "id": "statefn",
+    "type": "function",
+    "z": "traffic",
+    "name": "Stare intersecție",
+    "x": 450,
+    "y": 470,
+    "func": "msg.payload=global.get('traffic').snapshot();return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "stateout"
+      ]
+    ]
+  },
+  {
+    "id": "stateout",
+    "type": "http response",
+    "z": "traffic",
+    "name": "Răspuns",
+    "x": 750,
+    "y": 470,
+    "statusCode": "",
+    "headers": {},
+    "wires": []
+  },
+  {
+    "id": "control",
+    "type": "http in",
+    "z": "traffic",
+    "name": "POST /api/control",
+    "x": 150,
+    "y": 560,
+    "url": "/api/control",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "wires": [
+      [
+        "controlfn"
+      ]
+    ]
+  },
+  {
+    "id": "controlfn",
+    "type": "function",
+    "z": "traffic",
+    "name": "Configurare + simulare",
+    "x": 450,
+    "y": 560,
+    "func": "try{msg.payload=global.get('traffic').command(msg.payload);}catch(e){msg.statusCode=400;msg.payload={error:e.message};}return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "controlout"
+      ]
+    ]
+  },
+  {
+    "id": "controlout",
+    "type": "http response",
+    "z": "traffic",
+    "name": "Răspuns",
+    "x": 750,
+    "y": 560,
+    "statusCode": "",
+    "headers": {},
+    "wires": []
+  },
+  {
+    "id": "sensor",
+    "type": "http in",
+    "z": "traffic",
+    "name": "POST /api/sensors",
+    "x": 150,
+    "y": 650,
+    "url": "/api/sensors",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "wires": [
+      [
+        "sensorfn"
+      ]
+    ]
+  },
+  {
+    "id": "sensorfn",
+    "type": "function",
+    "z": "traffic",
+    "name": "Intrare senzori (HTTP)",
+    "x": 450,
+    "y": 650,
+    "func": "try{msg.payload=global.get('traffic').sensors(msg.payload);}catch(e){msg.statusCode=400;msg.payload={error:e.message};}return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "sensorout"
+      ]
+    ]
+  },
+  {
+    "id": "sensorout",
+    "type": "http response",
+    "z": "traffic",
+    "name": "Răspuns",
+    "x": 750,
+    "y": 650,
+    "statusCode": "",
+    "headers": {},
+    "wires": []
+  },
+  {
+    "id": "note",
+    "type": "comment",
+    "z": "traffic",
+    "name": "Documentație: README.md · Model didactic",
+    "x": 430,
+    "y": 780,
+    "info": "NS și EW nu primesc verde simultan. Galben și pauză roșu total la fiecare schimbare. Mod hardware: date expirate → roșu total. Control manual (roșu total / avarie / verde forțat) prin POST /api/control {action:'manual'}; tranzițiile trec prin galben și roșu total. Lungimea estimată: număr vehicule × 6 m.",
+    "wires": []
+  }
+]

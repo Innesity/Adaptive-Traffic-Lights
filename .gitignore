@@ -1,0 +1,14 @@
+node_modules/
+access-token.txt
+*.log
+.config*
+pki/
+own/
+lib/
+# Arhive și fișiere generate (APK-ul se pune la GitHub Releases)
+*.zip
+*.apk
+# Setări locale de editor și de mediu
+.idea/
+.claude/
+.DS_Store
