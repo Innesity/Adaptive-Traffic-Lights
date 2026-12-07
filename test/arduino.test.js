@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Controller}=require('../controller');
 const {parseSensors,lightsCommand,handleLine}=require('../arduino');
 test('Arduino: linia de senzori se validează strict',()=>{
-  assert.deepEqual(parseSensors('Q,2,1,0,2\r\n'),{N:2,S:1,E:0,W:2});
+  assert.deepEqual(parseSensors('Q,2,1,0,2\r\n'),{N:0,S:2,E:1,W:2}); // n,s = Vest,Est; e,w = Nord,Sud
   for(const bad of ['Q,3,0,0,0','Q,1,1,1','X,1,1,1,1','Q,1,1,1,1,1','',null])assert.equal(parseSensors(bad),null,String(bad));
 });
 test('Arduino: comanda LED urmărește controlerul, inclusiv avaria și defectul',()=>{
@@ -19,9 +19,9 @@ test('Arduino: senzorii contează doar în modul hardware; senzor ocupat = o ma�
   assert.deepEqual(c.queues,before); // în simulare LED-urile doar urmăresc simularea
   c.command({action:'mode',mode:'hardware'});
   handleLine(c,'Q,1,0,0,1');
-  assert.deepEqual(c.queues,{N:1,S:0,E:0,W:1});assert.equal(c.fault,null);
+  assert.deepEqual(c.queues,{N:0,S:1,E:0,W:1});assert.equal(c.fault,null);
   assert.equal(c.duration('NS'),8);assert.equal(c.duration('EW'),8); // timp stabilit = verde minim
-  handleLine(c,'Q,1,1,0,0',8);assert.deepEqual(c.queues,{N:8,S:8,E:0,W:0}); // VEHICLES_PER_ZONE rămâne configurabil
+  handleLine(c,'Q,1,1,0,0',8);assert.deepEqual(c.queues,{N:0,S:0,E:8,W:8}); // VEHICLES_PER_ZONE rămâne configurabil
   assert.equal(handleLine(c,'zgomot'),null);
 });
 test('Arduino: comenzile trimise nu sunt niciodată conflictuale',()=>{

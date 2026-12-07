@@ -80,14 +80,16 @@ Necesar: Arduino Uno și cablu USB, 4 senzori IR FC-51 (câte 1 pe fiecare direc
 
 | Funcție | Pin Arduino Uno |
 |---|---|
-| Senzor Nord | D2 |
-| Senzor Sud | D3 |
-| Senzor Est | D5 |
-| Senzor Vest | D4 |
+| Senzor Vest | D2 |
+| Senzor Est | D3 |
+| Senzor Nord | D5 |
+| Senzor Sud | D4 |
 | LED Nord + Sud roșu/galben/verde (breadboardul 1) | D6, D7, D8 |
 | LED Est + Vest roșu/galben/verde (breadboardul 2) | D9, D10, D11 |
 | Pietoni Vest + Est roșu/verde (traversează drumul Est–Vest) | D12, D13 |
 | Pietoni Nord + Sud roșu/verde (traversează drumul Nord–Sud) | A0, A1 |
+
+Senzorii sunt montați cu axele inversate față de etichetele din programul plăcii (`SENSOR_PINS`): placa îi raportează în ordinea D2, D3, D5, D4, iar `arduino.js` îi reasociază la Vest, Est, Nord, Sud, fără reprogramarea plăcii.
 
 Semafoarele de pietoni au doar roșu și verde, iar fiecare pereche are aceleași culori (pini comuni). Pietonii merg pe lângă mașinile care au verde și nu traversează niciodată un drum cu verde la mașini:
 - pietonii **Vest + Est** traversează drumul Est–Vest: verde doar în faza verde Nord–Sud;
