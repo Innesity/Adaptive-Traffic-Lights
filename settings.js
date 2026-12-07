@@ -3,7 +3,12 @@ const {Controller}=require('./controller');
 // Portul serverului OPC UA (folosit în flows.json ca ${OPCUA_PORT}).
 process.env.OPCUA_PORT=process.env.OPCUA_PORT||'4840';
 // Portul serial al plăcii Arduino Uno (folosit în flows.json ca ${ARDUINO_PORT}).
-// Fără ARDUINO_PORT setat, căutăm o placă Arduino (USB 2341/2A03) sau o clonă cu CH340 (1A86).
+// Portul se alege după sistemul de operare:
+// - Windows: COM3 (portul plăcii pe PC-ul de laborator);
+// - macOS/Linux: căutăm o placă Arduino (USB 2341/2A03) sau o clonă cu CH340 (1A86).
+// ARDUINO_PORT setat explicit are prioritate pe orice sistem.
+const WINDOWS_ARDUINO_PORT='COM3';
+if(!process.env.ARDUINO_PORT&&process.platform==='win32')process.env.ARDUINO_PORT=WINDOWS_ARDUINO_PORT;
 if(!process.env.ARDUINO_PORT){
  let found;
  try{

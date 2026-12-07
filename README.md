@@ -116,7 +116,7 @@ Pași:
 
 1. Deschide `hardware/arduino_uno/arduino_uno.ino` în Arduino IDE, alege placa „Arduino Uno” și portul ei (Tools → Port), apoi apasă Upload.
 2. Închide Serial Monitor din Arduino IDE: portul poate fi folosit de un singur program.
-3. Pornește proiectul cu `npm start`. Node-RED găsește singur placa (Arduino original sau clonă cu CH340) și scrie în terminal portul folosit. Dacă nu o găsește, setează portul manual: `$env:ARDUINO_PORT='COM5'; npm.cmd start`.
+3. Pornește proiectul cu `npm start`. Portul se alege după sistemul de operare: pe Windows se folosește `COM3` (constanta `WINDOWS_ARDUINO_PORT` din `settings.js`), iar pe macOS/Linux Node-RED găsește singur placa (Arduino original sau clonă cu CH340). Portul folosit apare în terminal. Pentru alt port, setează portul manual: `$env:ARDUINO_PORT='COM5'; npm.cmd start`.
 4. În interfață, „Configurare și hardware” → „Senzori Arduino” pentru ca senzorii să comande cozile. În modul Simulare, LED-urile machetei urmăresc simularea, deci macheta se poate prezenta și fără senzori montați.
 
 Protocolul serial (115200 baud) este descris în `arduino.js`: placa trimite `Q,n,s,e,w` de 4 ori pe secundă, iar Node-RED răspunde cu `L,ns,ew` (R/Y/G pentru fiecare axă, `L,F,F` pentru avarie). Protecții pe placă: o comandă care ar da verde sau galben pe ambele axe este refuzată, iar fără comenzi valide 1,5 s semafoarele trec pe roșu total. În modul „Senzori Arduino”, dacă placa nu mai trimite date 5 s, controlerul trece și el pe roșu total.
