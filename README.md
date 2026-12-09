@@ -192,3 +192,12 @@ Aplicație nativă (Kotlin, Jetpack Compose) în folderul `android/`. Face acele
 - La prima pornire, apasă rotița și scrie adresa PC-ului, de exemplu `192.168.1.20:1880`. Telefonul și PC-ul trebuie să fie în aceeași rețea Wi-Fi.
 - Prin cablul USB (cu depanare USB activată) merge adresa implicită `127.0.0.1:1880` după comanda `adb reverse tcp:1880 tcp:1880` pe PC.
 - Reconstruire: în `android/`, `./gradlew assembleDebug` (necesită JDK 17 și Android SDK); APK-ul apare în `android/app/build/outputs/apk/debug/`.
+
+## Aplicația iOS
+
+Aplicație nativă (Swift, SwiftUI, iOS 16+) în folderul `ios/`, cu aceleași ecrane și comenzi ca aplicația Android, pe aceeași API (`/api/state`, `/api/control`).
+
+- Necesită Xcode (gratuit, din App Store). Deschide `ios/Intersectie.xcodeproj`.
+- Target `Intersectie` → Signing & Capabilities → Team: alege contul tău Apple (merge și un cont gratuit, „Personal Team”). Dacă identificatorul `ro.smioti.intersectie` e respins, schimbă-l în ceva unic.
+- Conectează iPhone-ul prin cablu, selectează-l sus în Xcode și apasă Run (⌘R). Pe iPhone: activează Developer Mode (Settings → Privacy & Security) și, cu cont gratuit, aprobă dezvoltatorul în Settings → General → VPN & Device Management. Cu cont gratuit aplicația expiră după 7 zile și trebuie reinstalată din Xcode.
+- La prima pornire, permite accesul la „Rețeaua locală”, apoi apasă rotița și scrie adresa Mac-ului, de exemplu `192.168.1.20:1880` (aceeași rețea Wi-Fi) sau IP-ul Tailscale al Mac-ului.

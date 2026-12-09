@@ -12,3 +12,7 @@ lib/
 .idea/
 .claude/
 .DS_Store
+# Xcode (aplicația iOS)
+xcuserdata/
+DerivedData/
+*.xcuserstate
