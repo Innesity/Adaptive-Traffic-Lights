@@ -17,6 +17,7 @@ struct TrafficState {
     let lengths: [String: Int]          // metri
     let lights: [String: String]        // red, yellow, green, off
     let pedestrians: [String: String]   // semafoare de pietoni (de ex. "W"): red, green, off
+    let pedestriansBlink: Bool          // verdele pietonilor clipește (cât mașinile au galben)
     let minGreen: Int
     let maxGreen: Int
     let greenNS: Int
@@ -93,6 +94,7 @@ struct TrafficApi {
             lengths: ints("lengths"),
             lights: Dictionary(uniqueKeysWithValues: dirs.map { ($0, (lights?[$0] as? String) ?? "red") }),
             pedestrians: peds.mapValues { ($0 as? String) ?? "red" },
+            pedestriansBlink: (j["pedestriansBlink"] as? Bool) ?? false,
             minGreen: int(config, "minGreen", 8),
             maxGreen: int(config, "maxGreen", 30),
             greenNS: int(j, "greenNS"),

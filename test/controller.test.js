@@ -90,28 +90,45 @@ test('Hardware: senzori aleatori, 20000 de pași fără conflict și cu galben c
     prev=s;
   }
 });
-test('Pietoni Vest și Est: verde doar cât Est–Vest are roșu și Nord–Sud are verde',()=>{
+test('Pietoni Vest și Est: verde doar cât Est–Vest are roșu și Nord–Sud are verde sau galben',()=>{
   const c=new Controller();const seen=new Set();
   for(let i=0;i<3000;i++){
     if(i%400===0)c.command({action:'manual',target:['auto','flash','NS','EW','allRed','auto'][Math.floor(Math.random()*6)]});
     const s=c.tick(),p=s.pedestrians.W;seen.add(p);assert.equal(s.pedestrians.E,p); // Est = Vest (aceiași pini)
-    if(p==='green'){assert.equal(s.lights.E,'red');assert.equal(s.lights.W,'red');assert.equal(s.lights.N,'green');}
+    if(p==='green'){assert.equal(s.lights.E,'red');assert.equal(s.lights.W,'red');assert.equal(s.lights.N,s.pedestriansBlink?'yellow':'green');}
     if(s.phase==='FLASH')assert.equal(p,'off');
-    else if(s.phase!=='NS_GREEN')assert.equal(p,'red');
+    else assert.equal(p,s.phase.startsWith('NS_')?'green':'red');
   }
   assert(seen.has('green')&&seen.has('red'));
   c.command({action:'mode',mode:'hardware'});c.tick();assert.equal(c.snapshot().pedestrians.W,'red'); // defect senzori → roșu
 });
-test('Pietoni Nord și Sud: verde doar cât Nord–Sud are roșu și Est–Vest are verde; niciodată odată cu Vest/Est',()=>{
+test('Pietoni Nord și Sud: verde doar cât Nord–Sud are roșu și Est–Vest are verde sau galben; niciodată odată cu Vest/Est',()=>{
   const c=new Controller();const seen=new Set();
   for(let i=0;i<3000;i++){
     if(i%400===0)c.command({action:'manual',target:['auto','flash','NS','EW','allRed','auto'][Math.floor(Math.random()*6)]});
     const s=c.tick(),p=s.pedestrians;seen.add(p.N);
     assert.equal(p.S,p.N); // aceiași pini (A0, A1)
-    if(p.N==='green'){assert.equal(s.lights.N,'red');assert.equal(s.lights.S,'red');assert.equal(s.lights.E,'green');}
+    if(p.N==='green'){assert.equal(s.lights.N,'red');assert.equal(s.lights.S,'red');assert.equal(s.lights.E,s.pedestriansBlink?'yellow':'green');}
     if(s.phase==='FLASH')assert.equal(p.N,'off');
-    else if(s.phase!=='EW_GREEN')assert.equal(p.N,'red');
+    else assert.equal(p.N,s.phase.startsWith('EW_')?'green':'red');
     assert(!(p.N==='green'&&p.W==='green'),'pietoni pe ambele axe');
   }
   assert(seen.has('green')&&seen.has('red'));
+});
+test('Pietonii clipesc pe verde exact cât durează galbenul mașinilor, apoi au roșu',()=>{
+  for(const yellow of [3,5]){
+    const c=new Controller();c.command({action:'config',config:{yellow}});let blink=0,runs=0,prev=c.snapshot();
+    for(let i=0;i<600;i++){
+      const s=c.tick(),greens=Object.values(s.pedestrians).filter(x=>x==='green').length;
+      assert.equal(s.pedestriansBlink,Object.values(s.lights).includes('yellow'));
+      if(s.pedestriansBlink){if(!blink)assert(prev.phase.endsWith('_GREEN'));blink++;assert.equal(greens,2);}
+      else if(blink){assert.equal(blink,yellow);assert.equal(greens,0);assert(s.phase.startsWith('ALL_RED'));blink=0;runs++;}
+      prev=s;
+    }
+    assert(runs>5);
+  }
+  const c=new Controller();while(c.phase!=='NS_GREEN')c.tick();
+  assert.equal(c.command({action:'manual',target:'allRed'}).pedestriansBlink,true); // comanda manuală trece și ea prin intermitent
+  c.command({action:'mode',mode:'hardware'});assert.equal(c.tick().pedestriansBlink,false);
+  assert(Object.values(c.snapshot().pedestrians).every(x=>x==='red')); // la defect: roșu imediat, fără intermitent
 });

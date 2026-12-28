@@ -196,10 +196,10 @@ private struct IntersectionCard: View {
                 SignalHead(dir: "E", light: s.lights["E"], horizontal: false).placed(.trailing)
                 // Semafoarele de pietoni: Vest + Est (verde cu Nord–Sud), Nord + Sud (verde cu Est–Vest).
                 // Așezate în colțuri, ca în interfața web, ca să nu acopere semafoarele de mașini.
-                if let p = s.pedestrians["N"] { PedestrianHead(label: "Pietoni N", state: p).placed(.topLeading) }
-                if let p = s.pedestrians["W"] { PedestrianHead(label: "Pietoni V", state: p).placed(.bottomLeading, bottom: 52) }
-                if let p = s.pedestrians["E"] { PedestrianHead(label: "Pietoni E", state: p).placed(.bottomTrailing, bottom: 52) }
-                if let p = s.pedestrians["S"] { PedestrianHead(label: "Pietoni S", state: p).placed(.bottomLeading) }
+                if let p = s.pedestrians["N"] { PedestrianHead(label: "Pietoni N", state: p, blink: s.pedestriansBlink).placed(.topLeading) }
+                if let p = s.pedestrians["W"] { PedestrianHead(label: "Pietoni V", state: p, blink: s.pedestriansBlink).placed(.bottomLeading, bottom: 52) }
+                if let p = s.pedestrians["E"] { PedestrianHead(label: "Pietoni E", state: p, blink: s.pedestriansBlink).placed(.bottomTrailing, bottom: 52) }
+                if let p = s.pedestrians["S"] { PedestrianHead(label: "Pietoni S", state: p, blink: s.pedestriansBlink).placed(.bottomLeading) }
 
                 VStack(spacing: 0) {
                     let (big, label): (String, String) = {
@@ -257,16 +257,24 @@ private struct SignalHead: View {
     }
 }
 
-/// Semafor de pietoni: doar roșu și verde; "off" = ambele stinse (avarie).
+/// Semafor de pietoni: doar roșu și verde; "off" = ambele stinse (avarie). `blink` = verdele clipește.
 private struct PedestrianHead: View {
     let label: String
     let state: String
+    let blink: Bool
 
     var body: some View {
         HStack(spacing: 5) {
             Text(label).font(.system(size: 10)).foregroundColor(textMuted)
             Lamp(color: lampRed, on: state == "red")
-            Lamp(color: lampGreen, on: state == "green")
+            if blink && state == "green" {
+                // Alternează la fiecare 0,5 s, ca pe machetă.
+                TimelineView(.periodic(from: .now, by: 0.5)) { t in
+                    Lamp(color: lampGreen, on: Int(t.date.timeIntervalSinceReferenceDate * 2) % 2 == 0)
+                }
+            } else {
+                Lamp(color: lampGreen, on: state == "green")
+            }
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
         .background(panelColor, in: RoundedRectangle(cornerRadius: 10))

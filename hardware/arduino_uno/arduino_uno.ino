@@ -30,7 +30,8 @@ const uint8_t NS_LEDS[3] = {6, 7, 8};    // mașini Nord + Sud
 const uint8_t EW_LEDS[3] = {9, 10, 11};  // mașini Est + Vest
 
 // Semafoare de pietoni: pin roșu, pin verde și axa de mașini pe care o taie trecerea.
-// Pietonii au verde doar cât axa tăiată are roșu și cealaltă axă are verde; în rest, roșu.
+// Pietonii au verde cât axa tăiată are roșu și cealaltă axă are verde; cât cealaltă axă are galben,
+// verdele lor clipește (urmează roșu); în rest, roșu.
 // În avarie (galben intermitent la mașini) semafoarele de pietoni sunt stinse.
 // Pentru un semafor nou de pietoni adaugă o linie aici.
 struct PedestrianSignal {
@@ -46,7 +47,7 @@ const uint8_t PEDESTRIAN_COUNT = sizeof(PEDESTRIANS) / sizeof(PEDESTRIANS[0]);
 
 const unsigned long SEND_INTERVAL_MS = 250;
 const unsigned long COMMAND_TIMEOUT_MS = 1500;
-const unsigned long FLASH_HALF_PERIOD_MS = 500;
+const unsigned long FLASH_HALF_PERIOD_MS = 500;  // galben de avarie și verde intermitent la pietoni
 
 char rxLine[16];
 uint8_t rxLength = 0;
@@ -54,6 +55,8 @@ unsigned long lastSend = 0;
 unsigned long lastCommand = 0;
 bool commandReceived = false;
 bool flashMode = false;
+// Starea fiecărei perechi de pietoni: 'R' = roșu, 'G' = verde, 'B' = verde intermitent.
+char pedestrianState[PEDESTRIAN_COUNT];
 
 void setAxis(const uint8_t leds[3], char color) {
   digitalWrite(leds[0], color == 'R' ? HIGH : LOW);
@@ -61,10 +64,14 @@ void setAxis(const uint8_t leds[3], char color) {
   digitalWrite(leds[2], color == 'G' ? HIGH : LOW);
 }
 
-// Pietonii trec doar când drumul traversat are roșu și celălalt are verde (faza verde stabilă).
-bool pedestrianMayWalk(const PedestrianSignal& p, char ns, char ew) {
-  if (p.crossesAxis == 'E') return ew == 'R' && ns == 'G';
-  return ns == 'R' && ew == 'G';
+// Verde: drumul traversat are roșu și celălalt are verde. Intermitent: celălalt a trecut pe galben.
+// Intermitentul vine doar după verde: dacă pietonii aveau roșu (de ex. placa a pornit în timpul galbenului), rămân pe roșu.
+char nextPedestrianState(uint8_t i, char ns, char ew) {
+  char crossed = PEDESTRIANS[i].crossesAxis == 'E' ? ew : ns;
+  char parallel = PEDESTRIANS[i].crossesAxis == 'E' ? ns : ew;
+  if (crossed == 'R' && parallel == 'G') return 'G';
+  if (crossed == 'R' && parallel == 'Y' && pedestrianState[i] != 'R') return 'B';
+  return 'R';
 }
 
 void setPedestrian(const PedestrianSignal& p, bool red, bool green) {
@@ -73,7 +80,10 @@ void setPedestrian(const PedestrianSignal& p, bool red, bool green) {
 }
 
 void pedestriansRed() {
-  for (uint8_t i = 0; i < PEDESTRIAN_COUNT; i++) setPedestrian(PEDESTRIANS[i], true, false);
+  for (uint8_t i = 0; i < PEDESTRIAN_COUNT; i++) {
+    pedestrianState[i] = 'R';
+    setPedestrian(PEDESTRIANS[i], true, false);
+  }
 }
 
 void allRed() {
@@ -102,13 +112,15 @@ void applyCommand(char ns, char ew) {
   commandReceived = true;
   if (ns == 'F') {
     flashMode = true;
+    for (uint8_t i = 0; i < PEDESTRIAN_COUNT; i++) pedestrianState[i] = 'R';  // după avarie nu urmează intermitent
     return;
   }
   flashMode = false;
   // Întâi se stinge verdele pietonilor care nu mai au voie, apoi se schimbă mașinile,
   // iar verdele pietonilor se aprinde ultimul: nicio clipă cu pietoni și mașini în conflict.
   for (uint8_t i = 0; i < PEDESTRIAN_COUNT; i++) {
-    if (!pedestrianMayWalk(PEDESTRIANS[i], ns, ew)) setPedestrian(PEDESTRIANS[i], true, false);
+    pedestrianState[i] = nextPedestrianState(i, ns, ew);
+    if (pedestrianState[i] == 'R') setPedestrian(PEDESTRIANS[i], true, false);
   }
   // Axa care trece pe roșu se schimbă prima, ca să nu existe nicio clipă cu două axe permisive.
   if (ns == 'R') {
@@ -119,7 +131,7 @@ void applyCommand(char ns, char ew) {
     setAxis(NS_LEDS, ns);
   }
   for (uint8_t i = 0; i < PEDESTRIAN_COUNT; i++) {
-    if (pedestrianMayWalk(PEDESTRIANS[i], ns, ew)) setPedestrian(PEDESTRIANS[i], false, true);
+    if (pedestrianState[i] == 'G') setPedestrian(PEDESTRIANS[i], false, true);
   }
 }
 
@@ -171,6 +183,14 @@ void updateFlash() {
   for (uint8_t i = 0; i < PEDESTRIAN_COUNT; i++) setPedestrian(PEDESTRIANS[i], false, false);  // pietoni stinși
 }
 
+// Verdele intermitent al pietonilor: clipește local, între comenzile primite de la PC.
+void updatePedestrianBlink() {
+  bool on = (millis() / FLASH_HALF_PERIOD_MS) % 2 == 0;
+  for (uint8_t i = 0; i < PEDESTRIAN_COUNT; i++) {
+    if (pedestrianState[i] == 'B') setPedestrian(PEDESTRIANS[i], false, on);
+  }
+}
+
 void setup() {
   for (uint8_t d = 0; d < 4; d++) {
     for (uint8_t i = 0; i < SENSORS_PER_DIRECTION; i++) pinMode(SENSOR_PINS[d][i], INPUT_PULLUP);
@@ -201,5 +221,7 @@ void loop() {
     commandReceived = false;
   } else if (flashMode) {
     updateFlash();
+  } else {
+    updatePedestrianBlink();
   }
 }

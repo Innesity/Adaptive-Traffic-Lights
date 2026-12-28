@@ -50,6 +50,7 @@ export function Intersection({ state, offline }: IntersectionProps) {
           letter={letter}
           position={position}
           light={state?.pedestrians[direction] ?? 'off'}
+          blink={state?.pedestriansBlink ?? false}
         />
       ))}
     </div>
@@ -95,20 +96,23 @@ interface PedestrianSignalProps {
   letter: string;
   position: string;
   light: PedestrianLight;
+  blink: boolean;
 }
 
-function PedestrianSignal({ direction, letter, position, light }: PedestrianSignalProps) {
+function PedestrianSignal({ direction, letter, position, light, blink }: PedestrianSignalProps) {
+  // Clipește doar perechea care are verde; cealaltă rămâne pe roșu.
+  const greenBlinks = blink && light === 'green';
   const title = `Semafor pietoni ${directionNames[direction]}`;
   return (
     <div
       role="img"
       title={title}
-      aria-label={`${title}: ${lightNames[light]}`}
+      aria-label={`${title}: ${greenBlinks ? 'verde intermitent' : lightNames[light]}`}
       className={`absolute flex items-center gap-1.5 rounded-[10px] bg-ink px-[9px] py-1.5 text-xs ${position}`}
     >
       <small>Pietoni {letter}</small>
       <Lamp color="red" on={light === 'red'} />
-      <Lamp color="green" on={light === 'green'} />
+      <Lamp color="green" on={light === 'green'} blink={greenBlinks} />
     </div>
   );
 }

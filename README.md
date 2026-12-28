@@ -95,10 +95,10 @@ Necesar: Arduino Uno și cablu USB, 4 senzori IR FC-51 (câte 1 pe fiecare direc
 Senzorii sunt montați cu axele inversate față de etichetele din programul plăcii (`SENSOR_PINS`): placa îi raportează în ordinea D2, D3, D5, D4, iar `arduino.js` îi reasociază la Vest, Est, Nord, Sud, fără reprogramarea plăcii.
 
 Semafoarele de pietoni au doar roșu și verde, iar fiecare pereche are aceleași culori (pini comuni). Pietonii merg pe lângă mașinile care au verde și nu traversează niciodată un drum cu verde la mașini:
-- pietonii **Vest + Est** traversează drumul Est–Vest: verde doar în faza verde Nord–Sud;
-- pietonii **Nord + Sud** traversează drumul Nord–Sud: verde doar în faza verde Est–Vest.
+- pietonii **Vest + Est** traversează drumul Est–Vest: verde doar în faza verde Nord–Sud, intermitent cât Nord–Sud are galben;
+- pietonii **Nord + Sud** traversează drumul Nord–Sud: verde doar în faza verde Est–Vest, intermitent cât Est–Vest are galben.
 
-La galben, roșu total, defect sau fără comenzi toți pietonii au roșu, iar în avarie sunt stinși. Arduino calculează singur culoarea pietonilor din comanda pentru mașini (tabelul `PEDESTRIANS` din program).
+Verdele intermitent durează exact cât galbenul mașinilor (implicit 3 s) și anunță roșul; drumul traversat are roșu în tot acest timp. La roșu total, defect sau fără comenzi toți pietonii au roșu, iar în avarie sunt stinși. Arduino calculează singur culoarea pietonilor din comanda pentru mașini (tabelul `PEDESTRIANS` din program).
 
 Fiecare pin de LED aprinde două LED-uri în paralel (semafoarele celor două direcții de pe aceeași axă), fiecare cu rezistorul lui de 220 Ω. Fiecare breadboard primește 5V și GND de la Arduino.
 

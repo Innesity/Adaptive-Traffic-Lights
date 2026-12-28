@@ -10,9 +10,11 @@ class Controller {
     this.rates={N:0.22,S:0.18,E:0.12,W:0.10}; this.history=[]; this.lastTick=Date.now();
   }
   // Semafoare de pietoni (aceeași regulă ca pe Arduino): numele → axa de mașini pe care o traversează.
-  // Verde doar în faza verde a celeilalte axe; stinse în avarie; roșu în rest și la orice defect.
+  // Verde în faza verde a celeilalte axe și, intermitent (pedestriansBlink), pe toată durata galbenului ei;
+  // stinse în avarie; roșu în rest și la orice defect. Drumul traversat are roșu în tot acest timp.
   static pedestrianCrossings={W:'EW',E:'EW',N:'NS',S:'NS'}; // pe Arduino: Vest+Est pe pinii 12/13, Nord+Sud pe A0/A1
-  pedestrians(){return Object.fromEntries(Object.entries(Controller.pedestrianCrossings).map(([name,crosses])=>{const walkPhase=(crosses==='EW'?'NS':'EW')+'_GREEN';return [name,this.fault?'red':this.phase==='FLASH'?'off':this.phase===walkPhase?'green':'red'];}));}
+  pedestrians(){return Object.fromEntries(Object.entries(Controller.pedestrianCrossings).map(([name,crosses])=>{const walk=crosses==='EW'?'NS':'EW';return [name,this.fault?'red':this.phase==='FLASH'?'off':this.phase===walk+'_GREEN'||this.phase===walk+'_YELLOW'?'green':'red'];}));}
+  pedestriansBlink(){return !this.fault&&this.phase.endsWith('_YELLOW');}
   duration(axis) { const q=axis==='NS'?Math.max(this.queues.N,this.queues.S):Math.max(this.queues.E,this.queues.W); return Math.min(this.config.maxGreen,Math.max(this.config.minGreen,Math.ceil(q*this.config.secondsPerCar))); }
   lights() { const flashOn=this.elapsed%2===0; return Object.fromEntries(['N','S','E','W'].map(d=>[d,this.fault?'red':this.phase==='FLASH'?(flashOn?'yellow':'off'):this.phase.startsWith('NS_')&&'NS'.includes(d)||this.phase.startsWith('EW_')&&'EW'.includes(d)?(this.phase.endsWith('GREEN')?'green':'yellow'):'red'])); }
   tick(now=Date.now()) {
@@ -66,7 +68,7 @@ class Controller {
     if(p.endsWith('_GREEN')&&m&&m!==p.slice(0,2)){this.phase=p.slice(0,2)+'_YELLOW';this.remaining=this.config.yellow+1;}
     else if(p==='FLASH'&&m!=='flash'){this.phase='ALL_RED_NS';this.remaining=this.config.allRed+1;}
   }
-  snapshot(){return {time:new Date().toISOString(),mode:this.mode,manual:this.manual||'auto',held:this.held(),phase:this.phase,remaining:this.held()?0:this.remaining,queues:{...this.queues},lengths:Object.fromEntries(Object.entries(this.queues).map(([k,v])=>[k,v*6])),lights:this.lights(),pedestrians:this.pedestrians(),config:{...this.config},greenNS:this.duration('NS'),greenEW:this.duration('EW'),cycle:this.cycle,passed:this.passed,fault:this.fault,history:this.history};}
+  snapshot(){return {time:new Date().toISOString(),mode:this.mode,manual:this.manual||'auto',held:this.held(),phase:this.phase,remaining:this.held()?0:this.remaining,queues:{...this.queues},lengths:Object.fromEntries(Object.entries(this.queues).map(([k,v])=>[k,v*6])),lights:this.lights(),pedestrians:this.pedestrians(),pedestriansBlink:this.pedestriansBlink(),config:{...this.config},greenNS:this.duration('NS'),greenEW:this.duration('EW'),cycle:this.cycle,passed:this.passed,fault:this.fault,history:this.history};}
   command(body){
     if(!body || typeof body!=='object')throw Error('JSON invalid');
     if(body.action==='queues'){

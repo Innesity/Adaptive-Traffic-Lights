@@ -36,6 +36,7 @@ export interface TrafficState {
   lengths: Queues; // metri
   lights: Record<Direction, CarLight>;
   pedestrians: Record<Direction, PedestrianLight>;
+  pedestriansBlink: boolean; // verdele pietonilor clipește (cât mașinile au galben)
   config: Config;
   greenNS: number;
   greenEW: number;

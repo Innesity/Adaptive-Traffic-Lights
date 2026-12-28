@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -243,10 +244,10 @@ private fun IntersectionCard(s: TrafficState) {
             SignalHead("E", s.lights["E"], Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), horizontal = false)
             // Semafoarele de pietoni: Vest + Est (verde cu Nord–Sud), Nord + Sud (verde cu Est–Vest).
             // Așezate în colțuri, ca în interfața web, ca să nu acopere semafoarele de mașini.
-            s.pedestrians["N"]?.let { PedestrianHead("Pietoni N", it, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp)) }
-            s.pedestrians["W"]?.let { PedestrianHead("Pietoni V", it, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 52.dp)) }
-            s.pedestrians["E"]?.let { PedestrianHead("Pietoni E", it, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 52.dp)) }
-            s.pedestrians["S"]?.let { PedestrianHead("Pietoni S", it, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp)) }
+            s.pedestrians["N"]?.let { PedestrianHead("Pietoni N", it, s.pedestriansBlink, Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp)) }
+            s.pedestrians["W"]?.let { PedestrianHead("Pietoni V", it, s.pedestriansBlink, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 52.dp)) }
+            s.pedestrians["E"]?.let { PedestrianHead("Pietoni E", it, s.pedestriansBlink, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 52.dp)) }
+            s.pedestrians["S"]?.let { PedestrianHead("Pietoni S", it, s.pedestriansBlink, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 6.dp)) }
 
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 val (big, label) = when {
@@ -290,9 +291,9 @@ private fun SignalHead(dir: String, light: String?, modifier: Modifier, horizont
     }
 }
 
-/** Semafor de pietoni: doar roșu și verde; "off" = ambele stinse (avarie). */
+/** Semafor de pietoni: doar roșu și verde; "off" = ambele stinse (avarie). [blink] = verdele clipește. */
 @Composable
-private fun PedestrianHead(label: String, state: String, modifier: Modifier) {
+private fun PedestrianHead(label: String, state: String, blink: Boolean, modifier: Modifier) {
     Row(
         modifier
             .background(Color(0xFF0E1924), RoundedCornerShape(10.dp))
@@ -302,8 +303,21 @@ private fun PedestrianHead(label: String, state: String, modifier: Modifier) {
     ) {
         Text(label, color = TextMuted, fontSize = 10.sp)
         Lamp(LampRed, state == "red")
-        Lamp(LampGreen, state == "green")
+        Lamp(LampGreen, state == "green" && (!blink || blinkOn()))
     }
+}
+
+/** Alternează la fiecare 0,5 s, ca pe machetă. */
+@Composable
+private fun blinkOn(): Boolean {
+    var on by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(500)
+            on = !on
+        }
+    }
+    return on
 }
 
 @Composable

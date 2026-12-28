@@ -20,6 +20,7 @@ data class TrafficState(
     val lengths: Map<String, Int>,    // metri
     val lights: Map<String, String>,  // red, yellow, green, off
     val pedestrians: Map<String, String>,  // semafoare de pietoni (de ex. "W"): red, green, off
+    val pedestriansBlink: Boolean,    // verdele pietonilor clipește (cât mașinile au galben)
     val minGreen: Int,
     val maxGreen: Int,
     val greenNS: Int,
@@ -81,6 +82,7 @@ class TrafficApi(address: String) {
             pedestrians = j.optJSONObject("pedestrians")?.let { o ->
                 o.keys().asSequence().associateWith { o.optString(it, "red") }
             } ?: emptyMap(),
+            pedestriansBlink = j.optBoolean("pedestriansBlink", false),
             minGreen = config.optInt("minGreen", 8),
             maxGreen = config.optInt("maxGreen", 30),
             greenNS = j.optInt("greenNS", 0),
