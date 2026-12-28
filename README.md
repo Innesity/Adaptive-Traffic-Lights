@@ -5,6 +5,7 @@ Proiect funcțional în Node-RED, cu simulare pe PC, server OPC UA, interfață 
 ## Deschidere imediată
 
 - Interfață PC: http://127.0.0.1:1880/
+- Interfața React, cu aceleași funcții: http://127.0.0.1:1880/app/ (vezi secțiunea „Interfața React”)
 - Editor Node-RED: http://127.0.0.1:1880/red/
 - Telefon în aceeași rețea Wi-Fi: http://192.168.0.249:1880/ (IP-ul PC-ului la instalare; poate varia).
 - OPC UA: `opc.tcp://127.0.0.1:4840/UA/Traffic` sau IP-ul PC-ului pentru un client LAN.
@@ -25,6 +26,7 @@ Dacă telefonul nu se conectează: verifică aceeași rețea, IP-ul PC-ului și 
 | `settings.js` | Porturi, acces editor, context global |
 | `public/index.html` | Interfața pentru PC și telefon (stiluri Tailwind CSS) |
 | `public/tailwind.src.css` → `public/tailwind.css` | Tema Tailwind și CSS-ul compilat cu `npm run build:css` (inclus inline de `settings.js`) |
+| `web/` | Interfața React + TypeScript, servită la `/app` din build-ul `web/dist/` |
 | `hardware/arduino_uno/arduino_uno.ino` | Programul plăcii Arduino Uno: citire senzori IR, comandă LED-uri, protecții locale |
 | `arduino.js` | Protocolul serial Arduino ↔ Node-RED (folosit de fluxul principal) |
 | `opcua-variables.json` | Variabilele și tipurile OPC UA |
@@ -184,6 +186,30 @@ Testele verifică 10.000 de pași fără faze conflictuale, protocolul serial Ar
 Instalarea npm a raportat 19 vulnerabilități în dependențe (5 moderate, 14 high); proiectul este livrat ca demonstrație locală. Rulează `npm audit` înaintea unei utilizări în alt context; actualizările dependențelor necesită retestare.
 
 Surse tehnice: https://nodered.org/docs/ și https://github.com/mikakaraila/node-red-contrib-opcua .
+
+## Interfața React
+
+Folderul `web/` conține o a doua interfață web, scrisă cu React și TypeScript, cu aceleași funcții ca pagina de la `/`. Node-RED o servește la `/app`, din `web/dist/`. Build-ul este inclus în proiect, deci pentru folosire ajung `npm ci` și `npm start`.
+
+Pentru modificarea ei:
+
+```sh
+npm --prefix web ci     # o singură dată
+npm start               # serverul, într-un terminal
+npm run dev:web         # în alt terminal; deschide http://localhost:5173/app/
+npm run build:web       # verifică tipurile și reface web/dist/
+```
+
+- Rulează `npm run build:web` înainte de commit și comite `web/dist/` împreună cu sursele; altfel `/app` rămâne la versiunea veche.
+- `dev:web` trimite comenzile către serverul de pe portul 1880. Dacă placa Arduino este conectată, macheta reacționează. Pentru lucru fără machetă, folosește un server separat:
+
+  ```sh
+  ARDUINO_PORT=ARDUINO_NECONECTAT PORT=1890 OPCUA_PORT=4850 npm start
+  API_TARGET=http://127.0.0.1:1890 npm run dev:web    # în alt terminal
+  ```
+
+- Tema (culorile) este comună cu pagina de la `/` și se află în `public/tailwind.src.css`. După modificarea ei, rulează atât `npm run build:css`, cât și `npm run build:web`.
+- Forma datelor de la server este descrisă în `web/src/types.ts`. Dacă se schimbă `snapshot()` din `controller.js`, trebuie actualizat și acest fișier; nu există un test care să le compare.
 
 ## Aplicația Android
 

@@ -11,7 +11,9 @@
     "build:css": "tailwindcss -i public/tailwind.src.css -o public/tailwind.css --minify",
     "watch:css": "tailwindcss -i public/tailwind.src.css -o public/tailwind.css --watch",
     "start:telefon": "node node_modules/node-red/red.js --settings telefon/settings.js",
-    "build:telefon": "node telefon/build-flows.js"
+    "build:telefon": "node telefon/build-flows.js",
+    "dev:web": "npm --prefix web run dev",
+    "build:web": "npm --prefix web run build"
   },
   "keywords": [],
   "author": "",

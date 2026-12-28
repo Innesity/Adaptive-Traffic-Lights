@@ -31,6 +31,8 @@ function dashboardHtml(){
 }
 module.exports={
  uiPort:Number(process.env.PORT||1880),uiHost:'0.0.0.0',httpAdminRoot:'/red',httpNodeRoot:'/',
+ // Interfața React compilată (npm run build:web): path = folderul de pe disc, root = adresa din browser.
+ httpStatic:[{path:path.join(__dirname,'web/dist'),root:'/app/'}],
  flowFile:path.join(__dirname,'flows.json'), userDir:__dirname,
  functionGlobalContext:{traffic:new Controller(),arduino:require('./arduino'),dashboard:dashboardHtml()},
  serialReconnectTime:5000,

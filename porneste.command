@@ -14,9 +14,9 @@ fi
 
 if lsof -nP -iTCP:1880 -sTCP:LISTEN >/dev/null 2>&1; then
   echo "Serverul rulează deja (portul 1880 este ocupat)."
-  echo "Interfața: http://localhost:1880/"
+  echo "Interfața: http://localhost:1880/app/"
   echo "Ca să-l oprești pe cel vechi: kill \$(lsof -t -iTCP:1880 -sTCP:LISTEN)"
-  open "http://localhost:1880/"
+  open "http://localhost:1880/app/"
   read -k1 "?Apasă orice tastă pentru a închide."
   exit 1
 fi
@@ -29,8 +29,8 @@ fi
 # Deschide interfața în browser imediat ce serverul răspunde.
 ( for i in {1..30}; do
     sleep 1
-    if curl -s -o /dev/null http://localhost:1880/api/state; then open "http://localhost:1880/"; break; fi
+    if curl -s -o /dev/null http://localhost:1880/api/state; then open "http://localhost:1880/app/"; break; fi
   done ) &
 
-echo "Pornesc serverul... Interfața: http://localhost:1880/  ·  Oprire: Ctrl+C"
+echo "Pornesc serverul... Interfața: http://localhost:1880/app/  ·  Oprire: Ctrl+C"
 exec node node_modules/node-red/red.js --settings settings.js
