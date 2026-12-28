@@ -1,4 +1,4 @@
-/* Tema (culori, variante) este comună cu pagina de la /. */
+/* Tema (culori, variante) este comună cu pagina veche (/vechi). */
 @import "../../public/tailwind.src.css";
 /* Fără linia aceasta, Tailwind citește și build-ul vechi, iar rezultatul diferă de la un build la altul. */
 @source not "../dist";

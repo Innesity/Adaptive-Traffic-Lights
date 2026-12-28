@@ -222,10 +222,10 @@
     "id": "homefn",
     "type": "function",
     "z": "traffic",
-    "name": "Interfață mobilă",
+    "name": "Spre interfața React",
     "x": 450,
     "y": 380,
-    "func": "msg.headers={'Content-Type':'text/html; charset=utf-8'};msg.payload=global.get('dashboard');return msg;",
+    "func": "msg.statusCode=302;msg.headers={Location:'/app/'};msg.payload='';return msg;",
     "outputs": 1,
     "noerr": 0,
     "initialize": "",
@@ -249,12 +249,59 @@
     "wires": []
   },
   {
+    "id": "old",
+    "type": "http in",
+    "z": "traffic",
+    "name": "GET /vechi",
+    "x": 150,
+    "y": 470,
+    "url": "/vechi",
+    "method": "get",
+    "upload": false,
+    "swaggerDoc": "",
+    "wires": [
+      [
+        "oldfn"
+      ]
+    ]
+  },
+  {
+    "id": "oldfn",
+    "type": "function",
+    "z": "traffic",
+    "name": "Interfața veche",
+    "x": 450,
+    "y": 470,
+    "func": "msg.headers={'Content-Type':'text/html; charset=utf-8'};msg.payload=global.get('dashboard');return msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "wires": [
+      [
+        "oldout"
+      ]
+    ]
+  },
+  {
+    "id": "oldout",
+    "type": "http response",
+    "z": "traffic",
+    "name": "Răspuns",
+    "x": 750,
+    "y": 470,
+    "statusCode": "",
+    "headers": {},
+    "wires": []
+  },
+  {
     "id": "state",
     "type": "http in",
     "z": "traffic",
     "name": "GET /api/state",
     "x": 150,
-    "y": 470,
+    "y": 560,
     "url": "/api/state",
     "method": "get",
     "upload": false,
@@ -271,7 +318,7 @@
     "z": "traffic",
     "name": "Stare intersecție",
     "x": 450,
-    "y": 470,
+    "y": 560,
     "func": "msg.payload=global.get('traffic').snapshot();return msg;",
     "outputs": 1,
     "noerr": 0,
@@ -290,7 +337,7 @@
     "z": "traffic",
     "name": "Răspuns",
     "x": 750,
-    "y": 470,
+    "y": 560,
     "statusCode": "",
     "headers": {},
     "wires": []
@@ -301,7 +348,7 @@
     "z": "traffic",
     "name": "POST /api/control",
     "x": 150,
-    "y": 560,
+    "y": 650,
     "url": "/api/control",
     "method": "post",
     "upload": false,
@@ -318,7 +365,7 @@
     "z": "traffic",
     "name": "Configurare + simulare",
     "x": 450,
-    "y": 560,
+    "y": 650,
     "func": "try{msg.payload=global.get('traffic').command(msg.payload);}catch(e){msg.statusCode=400;msg.payload={error:e.message};}return msg;",
     "outputs": 1,
     "noerr": 0,
@@ -337,7 +384,7 @@
     "z": "traffic",
     "name": "Răspuns",
     "x": 750,
-    "y": 560,
+    "y": 650,
     "statusCode": "",
     "headers": {},
     "wires": []
@@ -348,7 +395,7 @@
     "z": "traffic",
     "name": "POST /api/sensors",
     "x": 150,
-    "y": 650,
+    "y": 740,
     "url": "/api/sensors",
     "method": "post",
     "upload": false,
@@ -365,7 +412,7 @@
     "z": "traffic",
     "name": "Intrare senzori (HTTP)",
     "x": 450,
-    "y": 650,
+    "y": 740,
     "func": "try{msg.payload=global.get('traffic').sensors(msg.payload);}catch(e){msg.statusCode=400;msg.payload={error:e.message};}return msg;",
     "outputs": 1,
     "noerr": 0,
@@ -384,7 +431,7 @@
     "z": "traffic",
     "name": "Răspuns",
     "x": 750,
-    "y": 650,
+    "y": 740,
     "statusCode": "",
     "headers": {},
     "wires": []

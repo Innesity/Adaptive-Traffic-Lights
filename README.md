@@ -4,8 +4,8 @@ Proiect funcțional în Node-RED, cu simulare pe PC, server OPC UA, interfață 
 
 ## Deschidere imediată
 
-- Interfață PC: http://127.0.0.1:1880/
-- Interfața React, cu aceleași funcții: http://127.0.0.1:1880/app/ (vezi secțiunea „Interfața React”)
+- Interfața (React): http://127.0.0.1:1880/ — duce la `/app/` (vezi secțiunea „Interfața React”)
+- Interfața veche, cu aceleași funcții: http://127.0.0.1:1880/vechi
 - Editor Node-RED: http://127.0.0.1:1880/red/
 - Telefon în aceeași rețea Wi-Fi: http://192.168.0.249:1880/ (IP-ul PC-ului la instalare; poate varia).
 - OPC UA: `opc.tcp://127.0.0.1:4840/UA/Traffic` sau IP-ul PC-ului pentru un client LAN.
@@ -24,7 +24,7 @@ Dacă telefonul nu se conectează: verifică aceeași rețea, IP-ul PC-ului și 
 | `flows.json` | Flux Node-RED complet, încărcat automat |
 | `controller.js` | Mașina de stări, cozi, temporizare și protecții |
 | `settings.js` | Porturi, acces editor, context global |
-| `public/index.html` | Interfața pentru PC și telefon (stiluri Tailwind CSS) |
+| `public/index.html` | Interfața veche, servită la `/vechi` (stiluri Tailwind CSS) |
 | `public/tailwind.src.css` → `public/tailwind.css` | Tema Tailwind și CSS-ul compilat cu `npm run build:css` (inclus inline de `settings.js`) |
 | `web/` | Interfața React + TypeScript, servită la `/app` din build-ul `web/dist/` |
 | `hardware/arduino_uno/arduino_uno.ino` | Programul plăcii Arduino Uno: citire senzori IR, comandă LED-uri, protecții locale |
@@ -189,7 +189,7 @@ Surse tehnice: https://nodered.org/docs/ și https://github.com/mikakaraila/node
 
 ## Interfața React
 
-Folderul `web/` conține o a doua interfață web, scrisă cu React și TypeScript, cu aceleași funcții ca pagina de la `/`. Node-RED o servește la `/app`, din `web/dist/`. Build-ul este inclus în proiect, deci pentru folosire ajung `npm ci` și `npm start`.
+Folderul `web/` conține o a doua interfață web, scrisă cu React și TypeScript, cu aceleași funcții ca pagina veche de la `/vechi`. Node-RED o servește la `/app`, iar `/` duce automat acolo; build-ul se află în `web/dist/`. El este inclus în proiect, deci pentru folosire ajung `npm ci` și `npm start`.
 
 Pentru modificarea ei:
 
@@ -208,7 +208,7 @@ npm run build:web       # verifică tipurile și reface web/dist/
   API_TARGET=http://127.0.0.1:1890 npm run dev:web    # în alt terminal
   ```
 
-- Tema (culorile) este comună cu pagina de la `/` și se află în `public/tailwind.src.css`. După modificarea ei, rulează atât `npm run build:css`, cât și `npm run build:web`.
+- Tema (culorile) este comună cu pagina veche și se află în `public/tailwind.src.css`. După modificarea ei, rulează atât `npm run build:css`, cât și `npm run build:web`.
 - Forma datelor de la server este descrisă în `web/src/types.ts`. Dacă se schimbă `snapshot()` din `controller.js`, trebuie actualizat și acest fișier; nu există un test care să le compare.
 
 ## Aplicația Android
