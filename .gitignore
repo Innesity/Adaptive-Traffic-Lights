@@ -16,3 +16,5 @@ lib/
 xcuserdata/
 DerivedData/
 *.xcuserstate
+# Notițe locale de lucru
+LUCRU-IN-INTELLIJ.md
