@@ -11,9 +11,9 @@ Proiect funcțional în Node-RED, cu simulare pe PC, server OPC UA, interfață 
 - OPC UA: `opc.tcp://127.0.0.1:4840/UA/Traffic` sau IP-ul PC-ului pentru un client LAN.
 - Aplicația Node-RED pentru telefon (client OPC UA + Dashboard 2.0): http://127.0.0.1:1881/dashboard după `npm run start:telefon` (vezi secțiunea „Aplicația Node-RED pentru telefon”).
 
-Serverul a fost pornit la realizarea proiectului. După repornirea PC-ului, deschide un terminal în acest folder și rulează `npm.cmd start` (Windows), respectiv `npm start` (Linux). Oprire în terminal: Ctrl+C. Nu porni două instanțe simultan pe același port. Instalarea este locală proiectului.
+Pornire: pe macOS, dublu-click pe `porneste.command` (deschide și interfața în browser); altfel, deschide un terminal în acest folder și rulează `npm.cmd start` (Windows), respectiv `npm start` (macOS/Linux). Oprire în terminal: Ctrl+C. Nu porni două instanțe simultan pe același port. Instalarea este locală proiectului.
 
-Comenzile din interfață (control manual, scenarii, configurație) nu cer cheie de acces. Interfața este o aplicație web adaptabilă la ecran, fără APK sau instalare din App Store.
+Comenzile din interfață (control manual, scenarii, configurație) nu cer cheie de acces. Interfața web se adaptează la ecran și nu necesită instalare; există și aplicații native pentru Android și iOS (vezi secțiunile lor).
 
 Dacă telefonul nu se conectează: verifică aceeași rețea, IP-ul PC-ului și permisiunea firewall pentru portul TCP 1880 pe rețeaua privată. Nu am modificat firewall-ul. Nu publica porturile 1880/4840 pe Internet. Editorul acceptă numai conexiuni locale. OPC UA este configurat pentru laborator, Anonymous/None; variabilele sale reflectă telemetria, iar scrierea lor nu comandă semafoarele. API-ul de comenzi nu are cheie de acces: oricine din aceeași rețea Wi-Fi care deschide interfața poate comanda semafoarele. Folosește exclusiv o rețea de laborator de încredere.
 
@@ -30,6 +30,8 @@ Dacă telefonul nu se conectează: verifică aceeași rețea, IP-ul PC-ului și 
 | `hardware/arduino_uno/arduino_uno.ino` | Programul plăcii Arduino Uno: citire senzori IR, comandă LED-uri, protecții locale |
 | `arduino.js` | Protocolul serial Arduino ↔ Node-RED (folosit de fluxul principal) |
 | `opcua-variables.json` | Variabilele și tipurile OPC UA |
+| `android/`, `ios/` | Aplicațiile native (Kotlin, respectiv Swift) |
+| `porneste.command`, `start.ps1` | Pornirea serverului pe macOS, respectiv Windows |
 | `test/` | Teste automate și verificare OPC UA reală |
 | `RAPORT.md` | Explicația proiectului și scenariul de prezentare |
 | `package-lock.json` | Versiuni reproductibile ale dependențelor |
@@ -40,13 +42,13 @@ Fluxul folosește obiectele din `functionGlobalContext`, deci importarea doar a 
 
 ## Algoritm
 
-Două axe compatibile: Nord–Sud și Est–Vest. Nu sunt modelate viraje stânga, pietoni sau priorități pentru vehicule de urgență.
+Două axe compatibile: Nord–Sud și Est–Vest. Sunt modelate și semafoarele de pietoni (vezi secțiunea Arduino). Nu sunt modelate viraje stânga sau priorități pentru vehicule de urgență.
 
 `Tverde(axă) = clamp(ceil(max(Q1, Q2) × 2 secunde), 8 secunde, 30 secunde)`
 
-Se folosește maximul deoarece cele două sensuri de pe aceeași axă se descarcă simultan. Fiecare axă primește alternativ verde, inclusiv la coadă zero. Parametrii se pot modifica, în limite validate. Durata fazei verzi se calculează la începutul fazei, nu se scurtează la jumătatea ei. Lungimea aproximativă este `Q × 6 metri` și reprezintă o estimare, nu o măsurătoare metrică directă.
+Se folosește maximul deoarece cele două sensuri de pe aceeași axă se descarcă simultan. În simulare, fiecare axă primește alternativ verde, inclusiv la coadă zero. Parametrii se pot modifica, în limite validate. Durata fazei verzi se calculează la începutul fazei. Verdele se poate închide mai devreme doar la o comandă manuală sau, în modul „Senzori Arduino”, când sunt mașini numai pe axa cu roșu; și atunci trece prin galben și roșu total. Lungimea aproximativă este `Q × 6 metri` și reprezintă o estimare, nu o măsurătoare metrică directă.
 
-Secvență: N–S verde → N–S galben (3 s) → roșu total (2 s) → E–V verde → E–V galben (3 s) → roșu total (2 s). Limita superioară implicită de roșu pentru o axă este aproximativ 37 s (2 + 30 + 3 + 2), fără incidente. Ciclul durează 26–70 s. Simularea generează sosiri probabilistice (N 0,22 · S 0,18 · E 0,12 · V 0,10 vehicule/s) și descarcă aproximativ un vehicul la 2 s pe fiecare sens verde. Ratele sunt sub capacitatea intersecției, deci cozile oscilează în jurul unei valori medii (Nord ≈ 5–6 vehicule) în loc să crească până la limita de 99; testul automat verifică acest lucru pe 2 ore simulate.
+Secvență: N–S verde → N–S galben (3 s) → roșu total (2 s) → E–V verde → E–V galben (3 s) → roșu total (2 s). Pe automat, limita superioară implicită de roșu pentru o axă este aproximativ 37 s (2 + 30 + 3 + 2), fără incidente. Ciclul durează 26–70 s. Simularea generează sosiri probabilistice (N 0,22 · S 0,18 · E 0,12 · V 0,10 vehicule/s) și descarcă aproximativ un vehicul la 2 s pe fiecare sens verde. Ratele sunt sub capacitatea intersecției, deci cozile oscilează în jurul unei valori medii (Nord ≈ 5–6 vehicule) în loc să crească până la limita de 99; testul automat verifică acest lucru pe 2 ore simulate.
 
 În hardware, peste 5 s fără date sau o întârziere mare a ceasului duce la roșu total. Placa Arduino trece singură pe roșu total dacă nu primește comenzi 1,5 s (cablu USB scos, Node-RED oprit). După recuperare, se păstrează pauza de degajare. O cădere completă a alimentării sau blocarea sistemului de operare necesită protecții electrice externe; protecția software nu le înlocuiește.
 
@@ -58,7 +60,7 @@ Cardul „Control manual semafoare” din interfață are cinci comenzi:
 |---|---|
 | Automat | Revine la ciclul adaptiv |
 | Roșu total | Toate direcțiile pe roșu, menținut |
-| Avarie | Galben intermitent pe toate direcțiile (1 s aprins / 1 s stins), menținut |
+| Avarie | Galben intermitent pe toate direcțiile (0,5 s aprins / 0,5 s stins), menținut |
 | Verde N–S / Verde E–V | Verde menținut pe axa aleasă, cealaltă pe roșu |
 
 Reguli de siguranță, verificate automat de un test cu 20.000 de pași și comenzi aleatoare:
@@ -76,10 +78,10 @@ Arhitectura este varianta Arduino–PC–Telefon din cerință: Arduino Uno cite
 
 ```text
  4 senzori IR ─► Arduino Uno ─USB serial─► Node-RED pe PC (controler, OPC UA, interfață) ─OPC UA─► telefon
-    12 LED-uri ◄─────────────────────────── comenzi L,ns,ew
+    20 LED-uri ◄─────────────────────────── comenzi L,ns,ew
 ```
 
-Necesar: Arduino Uno și cablu USB, 4 senzori IR FC-51 (câte 1 pe fiecare direcție), 12 LED-uri (câte un semafor roșu/galben/verde pe fiecare direcție), 12 rezistoare de 220 Ω, două breadboarduri și fire. Uno lucrează la 5 V, deci modulele IR obișnuite se leagă direct, fără adaptor de nivel. Nu alimenta lămpi de putere direct din pinii plăcii.
+Necesar: Arduino Uno și cablu USB, 4 senzori IR FC-51 (câte 1 pe fiecare direcție), 20 de LED-uri (pe fiecare direcție, un semafor roșu/galben/verde pentru mașini și unul roșu/verde pentru pietoni), 20 de rezistoare de 220 Ω, două breadboarduri și fire. Uno lucrează la 5 V, deci modulele IR obișnuite se leagă direct, fără adaptor de nivel. Nu alimenta lămpi de putere direct din pinii plăcii.
 
 | Funcție | Pin Arduino Uno |
 |---|---|
@@ -160,11 +162,11 @@ OPCUA_URL=opc.tcp://192.168.0.249:4840/UA/Traffic npm start
 
 Pentru modificarea dashboard-ului poți edita fluxul în editorul instanței de telefon (`/red`) sau în `telefon/build-flows.js` urmat de `npm run build:telefon`.
 
-Programul Arduino a fost compilat pentru Uno, iar protocolul serial are teste automate, dar nu a fost încărcat pe o placă reală; cablajul trebuie verificat pe machetă înaintea prezentării.
+Programul Arduino a fost compilat pentru Uno, iar protocolul serial are teste automate. Versiunea curentă, cu verde intermitent la pietoni, a fost verificată și într-o simulare a plăcii, dar nu a fost încă încărcată pe placa reală (test planificat pentru ianuarie 2027). Cablajul trebuie verificat pe machetă înaintea prezentării.
 
 ## API și OPC UA
 
-- `GET /api/state`: starea curentă, cozi, lumini, durate și istoric.
+- `GET /api/state`: starea curentă, cozi, lumini, pietoni, durate și istoric. `pedestriansBlink` este `true` cât verdele pietonilor clipește; în `pedestrians` culoarea rămâne `green`.
 - `POST /api/control`: corp de exemplu `{"action":"queues","queues":{"N":20,"S":16,"E":3,"W":2}}`.
 - Mod: `{"action":"mode","mode":"hardware"}` sau `simulation`.
 - Configurare: `{"action":"config","config":{"minGreen":8,"maxGreen":30}}`.
@@ -181,7 +183,7 @@ npm test
 npm run test:integration
 ```
 
-Testele verifică 10.000 de pași fără faze conflictuale, protocolul serial Arduino (validarea liniilor, scalarea pe zone, nicio comandă conflictuală în 20.000 de pași), intervalele galben/roșu, limitele adaptării, stabilitatea simulării pe 2 ore, validarea datelor, recuperarea după timeout, comenzile HTTP și citirea reală a tuturor variabilelor OPC UA. Dacă instanța principală rulează pe alte porturi, setează `PORT` și `OPCUA_PORT` înainte de `npm run test:integration`. Nu rula testul de integrare pe un montaj care deservește trafic real.
+Testele verifică 10.000 de pași fără faze conflictuale, protocolul serial Arduino (validarea liniilor, scalarea pe zone, nicio comandă conflictuală în 20.000 de pași), intervalele galben/roșu, regulile pietonilor (inclusiv verdele intermitent exact cât galbenul), limitele adaptării, stabilitatea simulării pe 2 ore, validarea datelor, recuperarea după timeout, comenzile HTTP și citirea reală a tuturor variabilelor OPC UA. Dacă instanța principală rulează pe alte porturi, setează `PORT` și `OPCUA_PORT` înainte de `npm run test:integration`. Nu rula testul de integrare pe un montaj care deservește trafic real.
 
 Instalarea npm a raportat 19 vulnerabilități în dependențe (5 moderate, 14 high); proiectul este livrat ca demonstrație locală. Rulează `npm audit` înaintea unei utilizări în alt context; actualizările dependențelor necesită retestare.
 
@@ -189,7 +191,7 @@ Surse tehnice: https://nodered.org/docs/ și https://github.com/mikakaraila/node
 
 ## Interfața React
 
-Folderul `web/` conține o a doua interfață web, scrisă cu React și TypeScript, cu aceleași funcții ca pagina veche de la `/vechi`. Node-RED o servește la `/app`, iar `/` duce automat acolo; build-ul se află în `web/dist/`. El este inclus în proiect, deci pentru folosire ajung `npm ci` și `npm start`.
+Folderul `web/` conține interfața web principală, scrisă cu React și TypeScript, cu aceleași funcții ca pagina veche de la `/vechi`. Node-RED o servește la `/app`, iar `/` duce automat acolo; build-ul se află în `web/dist/`. El este inclus în proiect, deci pentru folosire ajung `npm ci` și `npm start`.
 
 Pentru modificarea ei:
 
