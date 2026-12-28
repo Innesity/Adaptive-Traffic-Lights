@@ -20,10 +20,19 @@ if(!process.env.ARDUINO_PORT){
 // Un senzor pe direcție: ocupat = 1 mașină. Cu mașini pe ambele axe, verdele durează „Verde minim” (implicit 8 s).
 process.env.VEHICLES_PER_ZONE=process.env.VEHICLES_PER_ZONE||'1';
 console.log('Arduino Uno: '+(process.env.ARDUINO_PORT==='ARDUINO_NECONECTAT'?'nicio placă detectată (conectează placa și repornește, sau setează ARDUINO_PORT)':'port '+process.env.ARDUINO_PORT));
+// Dashboard-ul web: index.html cu CSS-ul Tailwind compilat (npm run build:css) pus inline,
+// ca pagina să fie un singur răspuns și să meargă fără internet.
+function dashboardHtml(){
+ const html=fs.readFileSync(path.join(__dirname,'public/index.html'),'utf8');
+ let css='';
+ try{css=fs.readFileSync(path.join(__dirname,'public/tailwind.css'),'utf8');}
+ catch(e){console.warn('Lipsește public/tailwind.css: rulează „npm run build:css”.');}
+ return html.replace('<link rel="stylesheet" href="tailwind.css">',()=>'<style>'+css+'</style>');
+}
 module.exports={
  uiPort:Number(process.env.PORT||1880),uiHost:'0.0.0.0',httpAdminRoot:'/red',httpNodeRoot:'/',
  flowFile:path.join(__dirname,'flows.json'), userDir:__dirname,
- functionGlobalContext:{traffic:new Controller(),arduino:require('./arduino'),dashboard:fs.readFileSync(path.join(__dirname,'public/index.html'),'utf8')},
+ functionGlobalContext:{traffic:new Controller(),arduino:require('./arduino'),dashboard:dashboardHtml()},
  serialReconnectTime:5000,
  httpAdminMiddleware(req,res,next){const ip=req.socket.remoteAddress;if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip))return res.status(403).send('Editor disponibil doar pe PC');next();},
  // Comenzile din interfață nu cer cheie de acces.

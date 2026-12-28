@@ -23,7 +23,8 @@ Dacă telefonul nu se conectează: verifică aceeași rețea, IP-ul PC-ului și 
 | `flows.json` | Flux Node-RED complet, încărcat automat |
 | `controller.js` | Mașina de stări, cozi, temporizare și protecții |
 | `settings.js` | Porturi, acces editor, context global |
-| `public/index.html` | Interfața pentru PC și telefon |
+| `public/index.html` | Interfața pentru PC și telefon (stiluri Tailwind CSS) |
+| `public/tailwind.src.css` → `public/tailwind.css` | Tema Tailwind și CSS-ul compilat cu `npm run build:css` (inclus inline de `settings.js`) |
 | `hardware/arduino_uno/arduino_uno.ino` | Programul plăcii Arduino Uno: citire senzori IR, comandă LED-uri, protecții locale |
 | `arduino.js` | Protocolul serial Arduino ↔ Node-RED (folosit de fluxul principal) |
 | `opcua-variables.json` | Variabilele și tipurile OPC UA |

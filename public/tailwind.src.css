@@ -1,0 +1,53 @@
+/* Sursa Tailwind CSS pentru dashboard-ul web (public/index.html).
+   Compilare: npm run build:css  →  public/tailwind.css (se include inline de settings.js). */
+@import "tailwindcss";
+@source "./index.html";
+
+@theme {
+  --font-sans: system-ui, sans-serif;
+  --color-ink: #0b1420;      /* fundal pagină */
+  --color-panel: #111f2e;    /* carduri */
+  --color-line: #26384b;     /* chenare */
+  --color-well: #0b1724;     /* casete metrici */
+  --color-fg: #dfeaf5;       /* text */
+  --color-muted: #8ea5bd;
+  --color-mint: #5be0be;     /* accent / verde */
+  --color-stop: #ff6376;     /* roșu semafor */
+  --color-warn: #ffcf59;     /* galben */
+  --color-err: #ff7586;
+  --color-lamp: #34404b;     /* lampă stinsă */
+  --color-asphalt: #273746;
+  --color-track: #253549;
+  --color-field: #192c40;    /* butoane, câmpuri */
+  --color-field-line: #334b62;
+  --color-field-hover: #2b465e;
+  --color-go: #27745e;       /* buton principal / activ */
+
+  --animate-blink: blink 1s steps(1) infinite;
+  @keyframes blink {
+    50% { background: var(--color-lamp); box-shadow: none; }
+  }
+}
+
+/* Clase comutate din JavaScript (classList.toggle). */
+@custom-variant on (&.on);
+@custom-variant blink (&.blink);
+@custom-variant selected (&.selected);
+@custom-variant error (&.error);
+@custom-variant manual (&.manual);
+
+/* Desenul intersecției: două benzi de asfalt care se încrucișează. */
+@utility road-cross {
+  background:
+    linear-gradient(90deg, transparent 34%, var(--color-asphalt) 34%, var(--color-asphalt) 66%, transparent 66%),
+    linear-gradient(0deg, transparent 34%, var(--color-asphalt) 34%, var(--color-asphalt) 66%, transparent 66%);
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  small { color: var(--color-muted); }
+  button, input, select {
+    @apply rounded-lg border border-field-line bg-field p-2.5 text-[#e6f1fb];
+  }
+  button { @apply cursor-pointer hover:bg-field-hover; }
+}
