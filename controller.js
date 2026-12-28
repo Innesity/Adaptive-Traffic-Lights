@@ -43,15 +43,19 @@ class Controller {
     return this.demand(red)&&!this.demand(green);
   }
   held(){const m=this.manual,p=this.phase;return m==='allRed'&&p.startsWith('ALL_RED')||m==='flash'&&p==='FLASH'||(m==='NS'||m==='EW')&&p===m+'_GREEN';}
-  advance(){
-    const p=this.phase,m=this.manual;let next;
-    if(p==='FLASH')next='ALL_RED_NS'; // ieșirea din avarie trece întotdeauna prin roșu total
-    else if(p.startsWith('ALL_RED')&&m)next=m==='flash'?'FLASH':m==='allRed'?p:m+'_GREEN'; // ținta manuală se aplică doar după roșu total
-    else next=phases[(phases.indexOf(p)+1)%phases.length];
-    if(this.actuated()&&next.endsWith('_GREEN')){const other=next==='NS_GREEN'?'EW':'NS';if(this.demand(other)&&!this.demand(next.slice(0,2)))next=other+'_GREEN';}
-    this.phase=next;
-    this.remaining=next.endsWith('GREEN')?this.duration(next.slice(0,2)):next.endsWith('YELLOW')?this.config.yellow:this.config.allRed;
-    if(next==='NS_GREEN')this.cycle++;
+  advance() {
+    const p = this.phase, m = this.manual;
+    let next;
+    if (p === 'FLASH') next = 'ALL_RED_NS'; // ieșirea din avarie trece întotdeauna prin roșu total
+    else if (p.startsWith('ALL_RED') && m) next = m === 'flash' ? 'FLASH' : m === 'allRed' ? p : m + '_GREEN'; // ținta manuală se aplică doar după roșu total
+    else next = phases[(phases.indexOf(p) + 1) % phases.length];
+    if (this.actuated() && next.endsWith('_GREEN')) {
+      const other = next === 'NS_GREEN' ? 'EW' : 'NS';
+      if (this.demand(other) && !this.demand(next.slice(0, 2))) next = other + '_GREEN';
+    }
+    this.phase = next;
+    this.remaining = next.endsWith('GREEN') ? this.duration(next.slice(0, 2)) : next.endsWith('YELLOW') ? this.config.yellow : this.config.allRed;
+    if (next === 'NS_GREEN') this.cycle++;
   }
   setManual(target){
     const targets={auto:null,allRed:'allRed',flash:'flash',NS:'NS',EW:'EW'};
