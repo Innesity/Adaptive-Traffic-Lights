@@ -18,3 +18,5 @@ DerivedData/
 *.xcuserstate
 # Notițe locale de lucru
 LUCRU-IN-INTELLIJ.md
+# Documentație pentru agenți AI (locală)
+AGENTS.md
